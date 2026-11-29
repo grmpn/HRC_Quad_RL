@@ -1,0 +1,113 @@
+<mujoco model="Leg_Assembly">
+  <!-- Units: meters, kg, seconds, radians.
+       Everything inside <body name="assembly"> is written in the SolidWorks assembly frame
+       (origin = motor axis on the outer output face, +x right, +y up the rail, +z toward you
+       in the picture). The 'assembly' body is rotated 90 deg about x so assembly +y = world +z
+       (up) and gravity / the floor stay normal.
+
+       Joint sign convention (same as the URDF):
+         hip  + = clockwise   seen from assembly +z  (foot swings toward -x)
+         knee + = counter-clockwise seen from +z     (knee flexes, foot swings toward +x / up)
+         rail + = up -->
+  <compiler angle="radian" meshdir="../meshes/"/>
+  <option timestep="0.0005" integrator="implicitfast"/>
+
+  <default>
+    <joint damping="0.01" armature="0"/>
+    <!-- Visual-only geoms: never collide. The ONLY colliding geoms are the foot ball and the floor,
+         so the joint stops below do not depend on STL/convex-hull collisions. -->
+    <default class="visual">
+      <geom contype="0" conaffinity="0" group="1" density="0" rgba="0.89412 0.89412 0.89412 1"/>
+    </default>
+  </default>
+
+  <asset>
+    <mesh name="base_link" file="base_link.STL"/>
+    <mesh name="Quad_Link" file="Quad_Link.STL"/>
+    <mesh name="Shin_Link" file="Shin_Link.STL"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0.5 -1.5 1.5" dir="-0.3 1 -0.6" directional="true"/>
+    <geom name="floor" type="plane" size="1 1 0.05" friction="0.9 0.005 0.0001" rgba="0.55 0.58 0.62 1"/>
+
+    <!-- Rail frame. Hip axis is 0.30 m above the floor when the rail joint is at 0.
+         (Foot ball bottom is ~0.262 m below the hip axis, so it starts ~38 mm above the floor.) -->
+    <body name="assembly" pos="0 0 0.30" quat="0.70710678 0.70710678 0 0">
+
+      <!-- Hip motor (GO-M8010-6, 0.53 kg) riding on the vertical rail -->
+      <body name="motor">
+        <joint name="rail" type="slide" axis="0 1 0" limited="true" range="-0.25 0.60"
+               damping="0.3" frictionloss="0.3" armature="0"/>
+        <inertial pos="-9.8118e-05 6.4105e-05 -0.019455" mass="0.53"
+                  fullinertia="0.00011518 0.00011136 0.00021264 -3.622e-07 3.0665e-08 -2.5272e-08"/>
+        <geom class="visual" type="mesh" mesh="base_link"/>
+
+        <!-- 1.5 lb (0.6804 kg) of weight riding on the rail with the motor (rigidly attached) -->
+        <body name="payload" pos="0 0 -0.04">
+          <inertial pos="0 0 0" mass="0.6804" diaginertia="0.0001 0.0001 0.0001"/>
+          <geom class="visual" type="box" size="0.03 0.03 0.012" rgba="0.25 0.25 0.3 1"/>
+        </body>
+
+        <!-- Quad link: frame copied from the URDF (origin z=12.5 mm, rotated 180 deg about y) -->
+        <body name="quad" pos="0 0 0.0125" quat="0 0 1 0">
+          <!-- Real mass ~50 g. The URDF tensor was computed for ~87.2 g, so it is scaled by 50/87.2 = 0.573. -->
+          <inertial pos="0.0014813 -0.040481 0.006042" mass="0.05"
+                    fullinertia="9.1946e-05 1.2801e-05 0.0001035 -4.0577e-06 1.8677e-08 -9.788e-07"/>
+          <joint name="hip" axis="0 0 1" armature="0.0045"/>
+          <!-- The STLs are exported in the ASSEMBLY frame, not the link frame, so each mesh geom carries the
+               inverse of its body's transform (body origin (0,0,0.0125), 180 deg about y) -->
+          <geom class="visual" type="mesh" mesh="Quad_Link" pos="0 0 0.0125" quat="0 0 1 0"/>
+          <!-- Spring top attach: assembly (-50, 0, 6.25) mm -->
+          <site name="spring_top" pos="0.05 0 0.00625" size="0.003" rgba="1 0.5 0 1"/>
+
+          <!-- Shin link: knee at assembly (0, -125) mm -->
+          <body name="shin" pos="0 -0.125 0.0135" quat="0 0 1 0">
+            <!-- Real mass ~50 g. Tensor scaled by 50/85.1 = 0.588 (assumes the CAD tensor was for ~85 g). -->
+            <inertial pos="0.021519 -0.044439 0.0075025" mass="0.05"
+                      fullinertia="9.6777e-05 4.4034e-05 0.00013525 5.6408e-05 2.146e-06 -4.7953e-06"/>
+            <!-- Knee: passive rotary joint with a hard stop at each end (native MuJoCo joint limit,
+                 no mesh collision). range = [fully extended (the assembly pose), max flexion].
+                 solreflimit = stop stiffness/damping (time constant s, damping ratio). Smaller
+                 time constant = harder stop; ratio 1 = no bounce, <1 = bouncy. -->
+            <joint name="knee" axis="0 0 1" limited="true" range="0 1.0"
+                   solreflimit="0.005 1.0" damping="0.005"/>
+            <!-- STL is in the assembly frame: undo the shin body origin (0, -0.125, -0.001) -->
+            <geom class="visual" type="mesh" mesh="Shin_Link" pos="0 0.125 0.001"/>
+            <!-- Spring bottom attach: assembly (-50, -81.4, 6.25) mm -->
+            <site name="spring_bottom" pos="-0.05 0.0436 0.00725" size="0.003" rgba="1 0.5 0 1"/>
+
+            <!-- Squash ball, 40 mm dia, centered at assembly (50, -241.60254, 3) mm.
+                 Separate welded body so its ~24 g is added to the shin automatically. -->
+            <body name="ball" pos="0.05 -0.11660254 0.004">
+              <inertial pos="0 0 0" mass="0.024" diaginertia="6.4e-06 6.4e-06 6.4e-06"/>
+              <geom name="foot" type="sphere" size="0.02" friction="0.9 0.005 0.0001"
+                    solref="0.01 0.7" rgba="0.1 0.1 0.1 1"/>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <!-- Extension spring (McMaster 3630N382) as a spatial tendon between the two attach sites.
+       Real spring: free length = 81.4 mm (the tendon length at the assembly pose), initial tension
+       61.7 N (13.87 lbf), rate 4893 N/m (1.1 lbf/mm). A tendon spring is linear, so the initial
+       tension is folded into a shorter virtual rest length:
+           springlength = free_length - F0 / rate = 0.0814 - 61.7/4893 = 0.0688 m
+       (leg_test.py recomputes and overwrites these two numbers from its SPRING_* constants.) -->
+  <tendon>
+    <spatial name="spring" width="0.002" rgba="1 0.5 0 1"
+             stiffness="4893" springlength="0.0688" damping="0.05">
+      <site site="spring_top"/>
+      <site site="spring_bottom"/>
+    </spatial>
+  </tendon>
+
+  <!-- Hip motor, GO-M8010-6: peak torque ~23.7 N*m. Position servo (kp, kv) like MIT-mode PD.
+       The knee has no actuator. -->
+  <actuator>
+    <position name="hip_motor" joint="hip" kp="30" kv="1.0" ctrlrange="-3.14 3.14"
+              forcelimited="true" forcerange="-23.7 23.7"/>
+  </actuator>
+</mujoco>

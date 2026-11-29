@@ -1,0 +1,60 @@
+# HRC_Quad_RL
+
+Standalone MuJoCo and reinforcement-learning workspace, copied on 2026-11-29.
+No ROS installation or sibling repository is required.
+
+- `experiments/mujoco-rl/`: MJX/Brax PPO training, native playback, and all saved
+  runs, checkpoints, metrics, evaluation summaries, and console/viewer logs.
+- `experiments/mujoco-gait/`: gait/jump experiments and the exact model used by
+  the saved policies, including the generated chassis OBJ.
+- `experiments/mujoco/`: earlier full-body crouch/release experiments and assets.
+- `sim_ws/src/leg_assembly/mujoco/`: single-leg experiments.
+- `sim_ws/src/*/{meshes,urdf,tools}/`: local CAD/model inputs and regeneration
+  tools. This layout preserves relative mesh paths and checkpoint model hashes;
+  it is not a ROS workspace. See `sim_ws/src/body_full_assembly/README_FIXES.md`.
+
+A working `.venv/` is already present, recreated with Python 3.12 and the 113
+installed packages from the original environment. Console scripts point here;
+the environment does not depend on the old repository. Dependency checks and
+a 10-second final-policy playback passed, reproducing the recorded forward
+velocity of 0.135701099 m/s without a fall. The environment occupies about 5.7 GB.
+
+Use Python 3.12. Recreate the exact installed training environment, including
+CUDA 12 packages, from the captured package versions:
+
+```bash
+cd ~/dev/HRC_Quad_RL
+uv venv --python /usr/bin/python3.12
+uv pip sync --python .venv/bin/python requirements-installed.txt
+```
+
+For a smaller CPU environment, create the venv and install:
+
+```bash
+uv pip install --python .venv/bin/python -r experiments/mujoco-rl/requirements.txt \
+  'numpy==2.5.4' 'matplotlib==3.11.2'
+```
+
+The copied `pyproject.toml` and `uv.lock` describe only the original base
+MuJoCo environment. `uv sync` against them removes the extra training packages;
+use the commands above for RL. Runs and generated OBJ assets are present locally
+but remain gitignored. After a source-only clone, regenerate assets with the
+corresponding `convert.py`; retain the supplied gait XML when using saved policies.
+
+Play the completed 15,052,800-step policy:
+
+```bash
+.venv/bin/python experiments/mujoco-rl/play.py experiments/mujoco-rl/runs/feet-baseline/latest.pkl
+```
+
+W/S forward/back, A/D lateral, Q/E yaw, Space stop, P pause, R reset, L reload,
+Esc close. Forward tracking learned; lateral/yaw tracking remains weak. The
+historical results are in `experiments/mujoco-rl/runs/feet-baseline/summary.json`.
+See `experiments/mujoco-rl/README.md` for training and headless evaluation.
+Use a new output directory for new training runs.
+
+Source provenance: working tree at `a894401`, latest RL code from local branch
+`RL-baseline` (`5b1f2ca`), and earlier MuJoCo code from `explore` (`e323333`).
+Training artifacts were copied byte for byte. Original paths appearing inside
+historical logs/configuration are retained as provenance, not runtime dependencies.
+The original repository and Git history remain in `~/dev/HRC_Quadroped`.

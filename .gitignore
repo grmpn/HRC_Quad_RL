@@ -1,0 +1,8 @@
+/token.txt
+/AGENTS.md
+/AGENT_LOG.md
+/AGENT_STATUS.md
+/.venv/
+__pycache__/
+*.py[cod]
+/MUJOCO_LOG.TXT
