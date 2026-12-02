@@ -53,6 +53,25 @@ historical results are in `experiments/mujoco-rl/runs/feet-baseline/summary.json
 See `experiments/mujoco-rl/README.md` for training and headless evaluation.
 Use a new output directory for new training runs.
 
+The new **no-IMU forward/backward policy** completed 15,052,800 transitions on
+2026-12-01 without domain randomization. Its actor uses only four hip motor
+positions, velocities, torques, and the forward command. The privileged critic
+retains simulator state. All eight 20-second native tests survived, with mean
+speeds +0.153/-0.122 m/s for +/-0.15 commands and +0.298/-0.278 for +/-0.30.
+Low-speed reverse remains weak, and the gait often unloads one foot instead of
+following the intended pendulum cadence. See the experiment README for details.
+
+```bash
+.venv/bin/python experiments/mujoco-rl/play.py \
+  experiments/mujoco-rl/runs/no-imu-forward-20261201/latest.pkl
+```
+
+The run also contains `actor.onnx`, its input/output contract in `actor.json`,
+and evaluation results/plots. `export_onnx.py` exports trusted checkpoints with
+normalization included; `onnx_policy.py` runs the motor-only policy using NumPy
+and ONNX Runtime. Optional dependencies are in
+`experiments/mujoco-rl/requirements-onnx.txt`.
+
 Source provenance: working tree at `a894401`, latest RL code from local branch
 `RL-baseline` (`5b1f2ca`), and earlier MuJoCo code from `explore` (`e323333`).
 Training artifacts were copied byte for byte. Original paths appearing inside

@@ -124,6 +124,47 @@ addressed before deployment; this run is simulation validation.
 See the [manufacturer SDK](https://github.com/unitreerobotics/unitree_actuator_sdk)
 and [Unitree motor manual](https://techshare.co.jp/faq/wp-content/uploads/2023/12/GO-M8010-6_Motor_User_Manual_V1.0.pdf).
 
+### Completed run: 2026-12-01
+
+`runs/no-imu-forward-20261201` completed **15,052,800 transitions** (15M requested,
+rounded to PPO batches) in **1,577.37 s / 26.29 min**, seed 0, without domain
+randomization. Final Brax evaluation return was 19.8974 and mean episode length
+500/500. All 16 metric records and checkpoint parameters were finite; 15 periodic
+checkpoints were retained, with `latest.pkl` identical to the final checkpoint.
+
+Final native MuJoCo tests, each starting from the fixed settled state:
+
+| Forward command (m/s) | Mean forward speed (m/s) | Forward RMSE (m/s) | Survived |
+| --- | --- | --- | --- |
+| 0 | -0.00001 | 0.00470 | 20 s |
+| +0.075 | +0.03886 | 0.05042 | 20 s |
+| -0.075 | -0.00401 | 0.07274 | 20 s |
+| +0.150 | +0.15252 | 0.03444 | 20 s |
+| -0.150 | -0.12184 | 0.04646 | 20 s |
+| +0.300 | +0.29803 | 0.02768 | 20 s |
+| -0.300 | -0.27764 | 0.05026 | 20 s |
+
+A continuous 20-second stop/forward/stop/reverse/stop test also survived, with
+forward RMSE 0.02859 m/s. These are eight deterministic tests, not a robustness
+estimate. **Low-speed reverse and the desired gait remain unresolved.** During
+motion, leg 4 was mostly unloaded (0–9.5% contact above 1 N), while the other legs
+carried the robot. Dominant hip-motion frequencies included 2.6–16.1 Hz, above the
+0.97–1.29 Hz reward clock. The soft gait rewards did not establish the intended
+diagonal cadence. Speed tracking improved without IMU input, but this is not a
+validated hardware gait; gait refinement should precede domain-randomization work.
+
+`actor.onnx` passed graph checks and JAX parity: maximum action error 2.98e-7 on
+random batches and maximum target error 3.73e-7 rad across the eight native tests.
+The run contains `actor.json`, `native-eval.json`, `summary.json`, and
+`evaluation.png`/`.svg`. Implementation commit: `7b4b0ae`. Original XML and
+historical checkpoints are preserved; the old policy's forward playback remains
+numerically identical to its recorded result.
+
+```bash
+.venv/bin/python experiments/mujoco-rl/play.py \
+  experiments/mujoco-rl/runs/no-imu-forward-20261201/latest.pkl
+```
+
 The remaining sections describe shared physics and the historical IMU baseline.
 
 The six limb mesh assets use convex collision hulls reduced to 16 vertices via
