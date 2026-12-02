@@ -93,6 +93,55 @@ Omit `--randomized` for nominal native playback/evaluation, including when a
 checkpoint was trained with domain randomization. ONNX export and optional
 rollout parity use the commands in the next section with the new run path.
 
+### Completed randomized fine-tune: 2026-12-01
+
+`runs/no-imu-dr-all-20261201` started from the accepted 15,052,800-step baseline
+and completed **15,052,800 additional transitions**, for **30,105,600 total**.
+All randomizations above were enabled together, including initial pose offsets.
+PPO took **1,796.96 s / 29.95 min**, excluding physical-model pool preparation,
+with seed 1 and learning rate 1e-4. Final held-out GPU return was 20.0732 and mean
+episode length 500/500. All 16 metric records and final parameters were finite;
+15 periodic checkpoints were retained, and the original baseline is unchanged.
+
+Paired native MuJoCo evaluation used **16 fresh physical domains × eight command
+cases × 20 seconds**, seeds 20001–20016, with identical perturbation seeds for
+both policies. Survival improved from **113/128 to 128/128**; all 15 previous
+failures completed after fine-tuning, with no regressions in survival.
+
+| Forward command (m/s) | Baseline completed /16 | Fine-tuned completed /16 | Baseline forward RMSE | Fine-tuned forward RMSE |
+| --- | --- | --- | --- | --- |
+| 0 | 15 | 16 | 0.01618 | 0.00540 |
+| +0.075 | 15 | 16 | 0.07197 | 0.03318 |
+| -0.075 | 14 | 16 | 0.07734 | 0.02942 |
+| +0.150 | 16 | 16 | 0.08497 | 0.03248 |
+| -0.150 | 13 | 16 | 0.09974 | 0.03272 |
+| +0.300 | 16 | 16 | 0.09748 | 0.05292 |
+| -0.300 | 10 | 16 | 0.11578 | 0.06144 |
+| Stop/forward/stop/reverse/stop | 14 | 16 | 0.06009 | 0.02537 |
+
+RMSE entries are means of per-trial forward RMSE in m/s, measured until fall or
+timeout. Across all trials, this decreased from **0.07794 to 0.03411 m/s** (56.2%).
+Restricting to the 113 trials both policies completed avoids unequal-duration
+comparison: **0.06660 to 0.03351 m/s** (49.7%). This is evidence for improvement
+within these sampled distributions, not a hardware test or a broader terrain test.
+
+All eight nominal 20-second native tests survived. Mean forward speed for
+commands +0.075/-0.075 was +0.05964/-0.06546 m/s; for +0.15/-0.15 it was
++0.15891/-0.15779; and for +0.30/-0.30 it was +0.29676/-0.28936. Low-speed
+reverse improved from the baseline's -0.00401 m/s. These tests measure tracking
+and survival, not whether the intended diagonal cadence has been established.
+
+The final actor was exported to `actor.onnx` with `actor.json` documenting the
+unchanged motor-feedback interface and the training randomization profile.
+Graph checks and batch-1/batch-64 JAX parity passed (max action error 4.17e-7).
+ONNX target parity also passed across all 136 native rollouts (max error
+3.13e-7 rad), including noisy and delayed inputs. The run contains
+`baseline-randomized.json`, `randomized-eval.json`, `nominal-eval.json`,
+`summary.json`, `comparison.png`/`.svg`, and the report-generation script.
+Native and MJX contact trajectories can diverge numerically; native performance
+was evaluated separately rather than inferred from GPU return.
+Training implementation: `17ebd88`. Run artifacts remain local and gitignored.
+
 ## No-IMU forward/backward policy
 
 Train a **fresh** motor-feedback policy, with no domain randomization:

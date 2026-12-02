@@ -70,6 +70,8 @@ def export(checkpoint, output):
                 "model_sha256": payload["model_sha256"], "no_imu": config.no_imu,
                 "frame_size": config.frame_size, "history": config.history, "history_order": "newest_first",
                 "control_dt": config.control_dt, "command_limits": config.command_limits,
+                "domain_randomization": config.domain_randomization,
+                "training_randomization": payload.get("randomization"),
                 "frame_fields": (["hip_position_rad[4]", "hip_velocity_rad_s[4]", "hip_torque_Nm[4]", "forward_command_m_s"]
                                  if config.no_imu else ["joint_position[8]", "joint_velocity[8]", "gyro[3]", "accelerometer[3]", "command[3]", "last_target[4]"]),
                 "joint_order": [f"Leg_{i}_Hip" for i in range(1, 5)],

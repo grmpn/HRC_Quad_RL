@@ -72,6 +72,28 @@ normalization included; `onnx_policy.py` runs the motor-only policy using NumPy
 and ONNX Runtime. Optional dependencies are in
 `experiments/mujoco-rl/requirements-onnx.txt`.
 
+The **randomized no-IMU fine-tune** completed another 15,052,800 transitions
+(30,105,600 total) with mass/inertia, COM, friction, actuator, sensor, latency,
+contact, slope, push, and initial-pose variations enabled together. Springs
+remain fixed. In paired native tests across 16 fresh domains and eight command
+cases, completed 20-second trials improved from **113/128 to 128/128**. Mean
+per-trial forward RMSE decreased from **0.07794 to 0.03411 m/s**; considering
+only trials both policies completed, it decreased from 0.06660 to 0.03351 m/s.
+All eight nominal tests also survived, with substantially better low-speed
+reverse. The run includes the validated ONNX export, evaluation JSONs, and
+`comparison.png`/`.svg`; see the experiment README for ranges and results.
+
+```bash
+.venv/bin/python experiments/mujoco-rl/play.py \
+  experiments/mujoco-rl/runs/no-imu-dr-all-20261201/latest.pkl \
+  --randomized --domain-seed 20001
+```
+
+Omit `--randomized --domain-seed 20001` for nominal physics. W/S adjusts the
+forward/backward command, Space stops, and R repeats the same randomized trial.
+Change the domain seed to try another combination. These are simulation results;
+the actor still uses only hip motor feedback and the forward command.
+
 Source provenance: working tree at `a894401`, latest RL code from local branch
 `RL-baseline` (`5b1f2ca`), and earlier MuJoCo code from `explore` (`e323333`).
 Training artifacts were copied byte for byte. Original paths appearing inside
