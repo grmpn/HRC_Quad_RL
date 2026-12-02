@@ -43,6 +43,8 @@ def main():
     parser.add_argument("--duration", type=float, help="simulated seconds (headless default: 10)")
     parser.add_argument("--command", type=float, nargs=3, default=(0, 0, 0), metavar=("VX", "VY", "YAW"))
     parser.add_argument("--speed", type=float, default=1.)
+    parser.add_argument("--randomized", action="store_true", help="apply the complete training randomization profile")
+    parser.add_argument("--domain-seed", type=int, default=20001)
     args = parser.parse_args()
     if not np.isfinite(args.speed) or args.speed <= 0:
         parser.error("--speed must be finite and positive")
@@ -55,6 +57,14 @@ def main():
         parser.error(f"Command must be within trained ranges +/- {config.command_limits}")
     model = load_model(config)
     data = settled_data(model)
+    randomization = None
+    if args.randomized:
+        if not config.no_imu:
+            parser.error("Randomized playback requires a motor-only actor")
+        from randomization import NativeRandomization
+        randomization = NativeRandomization(model, config, args.domain_seed)
+        model, data = randomization.model, randomization.data
+        print(f"Randomized domain: {args.domain_seed}", flush=True)
     state_spec = mujoco.mjtState.mjSTATE_INTEGRATION
     initial_state = np.empty(mujoco.mj_stateSize(model, state_spec))
     mujoco.mj_getState(model, data, initial_state, state_spec)
@@ -65,6 +75,8 @@ def main():
     last_target = np.zeros(4, dtype=np.float32)
 
     def frame():
+        if randomization:
+            return randomization.frame(command)
         if config.no_imu:
             return motor_frame(data.qpos[7:], data.qvel[6:], data.actuator_force, command).astype(np.float32)
         return observation_frame(data.qpos[7:], data.qvel[6:], data.sensor("gyro").data,
@@ -109,8 +121,11 @@ def main():
                         payload = updated
                         policy = inference_policy(payload, config)
                         print(f"Reloaded policy at {payload['steps']:,} training steps.", flush=True)
-                    mujoco.mj_resetData(model, data)
-                    mujoco.mj_setState(model, data, initial_state, state_spec)
+                    if randomization:
+                        randomization.reset()
+                    else:
+                        mujoco.mj_resetData(model, data)
+                        mujoco.mj_setState(model, data, initial_state, state_spec)
                     command[:], last_target[:] = args.command, 0
                     mujoco.mj_forward(model, data)
                     history[:] = frame()
@@ -127,8 +142,11 @@ def main():
                 history[0, config.command_slice] = command[:1] if config.no_imu else command
                 action, _ = policy({"actor": history.reshape(-1)}, key)
                 last_target = np.asarray(action_targets(np.asarray(action), model, config), dtype=np.float32)
-                data.ctrl[:] = last_target
-                mujoco.mj_step(model, data, nstep=config.substeps)
+                if randomization:
+                    randomization.advance(last_target)
+                else:
+                    data.ctrl[:] = last_target
+                    mujoco.mj_step(model, data, nstep=config.substeps)
                 ticks += 1
                 mujoco.mj_forward(model, data)
                 if not np.isfinite(data.qpos).all() or any(w.number for w in data.warning):
@@ -141,7 +159,8 @@ def main():
                 squared_error += (measured - command) ** 2
                 velocity_sum += measured
                 samples += 1
-                fallen = data.site_xmat[imu].reshape(3, 3)[2, 2] < 0.5 or data.site_xpos[imu, 2] < 0.14
+                height = randomization.height() if randomization else data.site_xpos[imu, 2]
+                fallen = data.site_xmat[imu].reshape(3, 3)[2, 2] < 0.5 or height < 0.14
                 if fallen:
                     paused = True
                     print(f"Fall at {data.time:.2f} s; press R to reset.", flush=True)

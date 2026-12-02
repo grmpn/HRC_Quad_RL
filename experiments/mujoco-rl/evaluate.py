@@ -16,13 +16,18 @@ from model import action_targets, load_model, motor_frame, settled_data
 from policy import inference_policy, load_checkpoint
 
 
-def rollout(model, config, policy, commands, seconds, onnx_policy=None):
+def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_seed=None):
     """Test a fixed command or equal-duration command segments from settled standing."""
     data = settled_data(model)
+    natural_hz = pendulum_parameters(model, data)["natural_hz"]
+    randomization = None
+    if random_seed is not None:
+        from randomization import NativeRandomization
+        randomization = NativeRandomization(model, config, random_seed)
+        model, data = randomization.model, randomization.data
     imu = model.site("imu").id
     feet = [model.geom(f"Leg_{leg}_Shin_foot_collision").id for leg in range(1, 5)]
     start = data.subtree_com[1].copy()
-    natural_hz = pendulum_parameters(model, data)["natural_hz"]
     history = None
     if onnx_policy:
         onnx_policy.reset()
@@ -32,7 +37,8 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None):
     for step in range(round(seconds / config.control_dt)):
         forward = commands[min(int(step * config.control_dt / seconds * len(commands)), len(commands) - 1)]
         command = np.array([forward, 0., 0.], dtype=np.float32)
-        frame = motor_frame(data.qpos[7:], data.qvel[6:], data.actuator_force, command).astype(np.float32)
+        frame = (randomization.frame(command) if randomization else
+                 motor_frame(data.qpos[7:], data.qvel[6:], data.actuator_force, command).astype(np.float32))
         if history is None:
             history = np.tile(frame, (config.history, 1))
         else:
@@ -41,12 +47,15 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None):
         action = np.asarray(policy({"actor": history.reshape(-1)}, jax.random.PRNGKey(0))[0])
         targets = action_targets(action, model, config)
         if onnx_policy:
-            other = onnx_policy(data.qpos[7::2], data.qvel[6::2], data.actuator_force, forward)
+            other = onnx_policy(frame[:4], frame[4:8], frame[8:12], forward)
             np.testing.assert_allclose(other, targets, atol=2e-5, rtol=2e-5)
             max_difference = max(max_difference, float(np.max(np.abs(other - targets))))
-        data.ctrl[:] = targets
-        mujoco.mj_step(model, data, nstep=config.substeps)
-        mujoco.mj_forward(model, data)
+        if randomization:
+            randomization.advance(targets)
+        else:
+            data.ctrl[:] = targets
+            mujoco.mj_step(model, data, nstep=config.substeps)
+            mujoco.mj_forward(model, data)
         if not np.isfinite(data.qpos).all() or not np.isfinite(data.qvel).all() or any(w.number for w in data.warning):
             raise RuntimeError(f"Unstable simulation at {data.time}")
         rotation = data.site_xmat[imu].reshape(3, 3)
@@ -66,7 +75,8 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None):
         torques.append(data.actuator_force.copy())
         frequencies.append(float(schedule(0., forward, natural_hz, config)[0]))
         command_trace.append(float(forward))
-        fallen = rotation[2, 2] < 0.5 or data.site_xpos[imu, 2] < 0.14
+        height = randomization.height() if randomization else data.site_xpos[imu, 2]
+        fallen = rotation[2, 2] < 0.5 or height < 0.14
         if fallen:
             break
     velocities, errors, forces, positions = map(np.asarray, (velocities, errors, forces, positions))
@@ -86,6 +96,8 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None):
               "dominant_hip_frequency_hz": bins[spectrum.argmax(axis=0)].tolist(),
               "max_onnx_target_error_rad": max_difference if onnx_policy else None,
               "segments": []}
+    if randomization:
+        result["randomization"] = randomization.description()
     command_trace = np.asarray(command_trace)
     for forward in dict.fromkeys(commands):
         mask = command_trace == forward
@@ -102,11 +114,16 @@ def main():
     parser.add_argument("--onnx", type=Path)
     parser.add_argument("--seconds", type=float, default=20.)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--randomized", action="store_true", help="apply the full randomization profile in native MuJoCo")
+    parser.add_argument("--seeds", type=int, default=16)
+    parser.add_argument("--seed-start", type=int, default=20001)
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Output already exists")
     if not np.isfinite(args.seconds) or args.seconds < 1:
         parser.error("--seconds must be finite and >= 1")
+    if args.seeds < 1:
+        parser.error("--seeds must be positive")
     payload, config = load_checkpoint(args.checkpoint)
     if not config.no_imu:
         parser.error("This evaluator requires a motor-only checkpoint")
@@ -120,9 +137,11 @@ def main():
     cases = {f"{speed:+.3f}": [speed] for speed in speeds}
     cases["switch"] = [0., config.forward_limit / 2, 0., -config.forward_limit / 2, 0.]
     results = {}
-    for name, commands in cases.items():
-        results[name] = rollout(model, config, policy, commands, args.seconds, runtime)
-        print(json.dumps({"case": name, **results[name]}), flush=True)
+    for seed in (range(args.seed_start, args.seed_start + args.seeds) if args.randomized else [None]):
+        for name, commands in cases.items():
+            label = f"{seed}/{name}" if seed is not None else name
+            results[label] = rollout(model, config, policy, commands, args.seconds, runtime, seed)
+            print(json.dumps({"case": label, **results[label]}), flush=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps({"training_steps": payload["steps"], "results": results}, indent=2) + "\n")
 

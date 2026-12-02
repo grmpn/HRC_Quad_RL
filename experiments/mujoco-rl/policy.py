@@ -1,6 +1,7 @@
 """Brax PPO networks and portable local policy checkpoints."""
 
 from dataclasses import asdict
+import copy
 from functools import partial
 import hashlib
 from pathlib import Path
@@ -31,8 +32,11 @@ def save_checkpoint(path, params, config, steps, network=NETWORK):
     params = jax.device_get(params)
     if any(not np.isfinite(leaf).all() for leaf in jax.tree.leaves(params)):
         raise FloatingPointError("Refusing to save nonfinite policy parameters")
-    payload = {"format": 4, "config": asdict(config), "network": network,
+    payload = {"format": 5, "config": asdict(config), "network": network,
                "model_sha256": model_digest(), "steps": steps, "params": params}
+    if config.domain_randomization:
+        from randomization import PROFILE
+        payload["randomization"] = PROFILE
     temporary = path.with_suffix(".tmp")
     temporary.write_bytes(pickle.dumps(payload))
     temporary.replace(path)
@@ -42,23 +46,50 @@ def load_checkpoint(path):
     """Read a trusted local checkpoint produced by this training script."""
     payload = pickle.loads(Path(path).read_bytes())
     architecture = payload["network"]
-    if payload["format"] not in (2, 3, 4) or set(architecture) != set(NETWORK) or any(
+    if payload["format"] not in (2, 3, 4, 5) or set(architecture) != set(NETWORK) or any(
         not sizes or any(not isinstance(size, int) or size < 1 for size in sizes)
         for sizes in architecture.values()
     ):
         raise ValueError("Checkpoint architecture does not match this implementation")
     new_keys = {"no_imu", "gait_speed_scale", "gait_max_frequency", "gait_duty_factor"}
-    previous_keys = set(asdict(Config())) - new_keys - {"feet_only_contacts"}
+    dr_keys = {"domain_randomization", "domain_seed", "domain_count"}
+    previous_keys = set(asdict(Config())) - new_keys - dr_keys - {"feet_only_contacts"}
     if payload["format"] == 2 and set(payload["config"]) == previous_keys:
         # Version 2 always used limb/body/self collisions; never reinterpret it.
         payload["config"] = {**payload["config"], "feet_only_contacts": False}
-    if payload["format"] in (2, 3) and set(payload["config"]) == set(asdict(Config())) - new_keys:
+    if payload["format"] in (2, 3) and set(payload["config"]) == set(asdict(Config())) - new_keys - dr_keys:
         payload["config"] = {**payload["config"], **{key: asdict(Config())[key] for key in new_keys}}
+    if payload["format"] in (2, 3, 4) and set(payload["config"]) == set(asdict(Config())) - dr_keys:
+        payload["config"] = {**payload["config"], **{key: asdict(Config())[key] for key in dr_keys}}
     if set(payload["config"]) != set(asdict(Config())):
         raise ValueError("Checkpoint configuration schema does not match this implementation")
     if payload["model_sha256"] != model_digest():
         raise ValueError("The MJCF changed since this policy was trained")
+    if payload["config"]["domain_randomization"]:
+        from randomization import PROFILE
+        if payload.get("randomization") != PROFILE:
+            raise ValueError("The randomization profile changed since this policy was trained")
     return payload, Config(**payload["config"])
+
+
+def expand_critic(params, size):
+    """Add zero-weight privileged inputs without changing either learned function."""
+    normalizer, actor, critic = params
+    extra = size - len(normalizer.mean["critic"])
+    if extra == 0:
+        return params
+    if extra < 0:
+        raise ValueError("Cannot shrink a checkpoint critic")
+    count = float(normalizer.count.hi) * 2**32 + float(normalizer.count.lo)
+    updates = {}
+    for name, fill in (("mean", 0.), ("std", 1.), ("summed_variance", count)):
+        values = getattr(normalizer, name)
+        updates[name] = {**values, "critic": np.concatenate((values["critic"],
+                         np.full(extra, fill, dtype=np.float32)))}
+    critic = copy.deepcopy(critic)
+    layer = critic["params"]["hidden_0"]
+    layer["kernel"] = np.pad(layer["kernel"], ((0, extra), (0, 0)))
+    return normalizer.replace(**updates), actor, critic
 
 
 def inference_policy(payload, config):

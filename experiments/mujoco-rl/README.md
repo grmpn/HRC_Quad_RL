@@ -5,6 +5,94 @@ This experiment trains four hip position targets on the tracked
 spring tendons. Masses, inertias, joint ranges, spring parameters, friction,
 servo gains (30/1), and 10 N m effort limits come from that model.
 
+## Fine-tuning with all domain randomizations
+
+The accepted no-IMU baseline can be warm-started with the complete mild profile:
+
+```bash
+XLA_FLAGS=--xla_gpu_autotune_level=0 .venv/bin/python experiments/mujoco-rl/train.py \
+  --resume experiments/mujoco-rl/runs/no-imu-forward-20261201/latest.pkl \
+  --domain-randomization --domain-count 512 --domain-seed 1 \
+  --num-envs 512 --batch-size 128 --learning-rate 0.0001 \
+  --steps 15000000 --evals 16 --eval-envs 32 --seed 1 \
+  --output experiments/mujoco-rl/runs/no-imu-dr-all-20261201
+```
+
+`--steps` adds transitions to the saved policy's count. This starts a new
+optimizer and preserves the actor and existing critic weights/statistics.
+`--domain-randomization` explicitly enables the new profile after restoring
+the checkpoint's task configuration. Use a new output directory for every run.
+
+All ranges below apply together, without a curriculum or a nominal-only subset.
+Uniform physical parameters and calibration errors remain fixed within an episode:
+
+| Property | Initial distribution |
+| --- | --- |
+| Mass and corresponding inertia | Torso ×U(0.9, 1.1); each leg link ×U(0.95, 1.05) |
+| Torso COM displacement | ±5 mm x/y; ±3 mm z |
+| Effective foot/floor sliding friction | U(0.6, 1.2), applied to both contacting geoms |
+| Per-motor position and damping gains | Each ×U(0.9, 1.1) |
+| Per-motor torque limit | Original ±10 N m ×U(0.9, 1.0) |
+| Joint viscous damping | Each ×U(0.8, 1.2) |
+| Hip reflected armature | Each ×U(0.9, 1.1) |
+| Additional drivetrain friction | Hip U(0.01, 0.05) N m; knee U(0.002, 0.01) N m |
+| Contact compliance | Contact time constant ×U(0.8, 1.2); damping ratio ×U(0.9, 1.1) |
+| Floor roll and pitch | Each ±2° |
+| Encoder zero offsets | Each hip ±0.01 rad; affects reported position and servo error |
+| Torque measurement | Offset ±0.2 N m; scale ×U(0.95, 1.05) |
+| Fresh measurement noise | Gaussian σ = 0.003 rad, 0.05 rad/s, 0.1 N m for q/dq/torque |
+| Combined additional latency | Uniform 0–10 ms in physics-step increments, split between action and observation |
+| Initial pose | Hip offsets ±0.02 rad; base roll/pitch offsets ±2° about the torso COM |
+| External pushes | Horizontal 1–3 N, random direction, 0.1 s duration, every 3–6 s |
+
+Spring stiffness, damping, and rest length stay unchanged. Joint ranges and the
+actor's action mapping are preserved. Drivetrain friction is a smooth Coulomb
+approximation `-F*tanh(dq/0.1)` applied at each physics substep. Contact forces
+use the actual sampled friction; reducing only floor friction would otherwise
+be masked by MuJoCo's combination with the foot coefficient.
+
+`randomization.py` creates a reproducible finite pool of 512 physical models.
+Each model gets native `mj_setConst` recomputation of derived mass/inertia solver
+constants and a settled pose. Every episode samples a model index afresh, then
+samples new pose offsets, latency, noise, and pushes. Initial feet are lifted
+out of penetration after pose perturbation. The default GPU evaluation uses a
+separate 64-model pool with seed `domain_seed + 10000`. The exact model pools
+are saved as `training-domains.npz` and `evaluation-domains.npz`.
+
+The actor remains **65 inputs**, with no IMU or privileged additions. Noise is
+sampled once for each arriving measurement and retained as it moves through
+history. Delayed measurements are taken at actual physics substeps; delayed
+actions hold the previous target until their sampled arrival time. The total
+additional delay never exceeds 10 ms. The critic receives clean history and
+ground truth, plus 61 normalized domain parameters, two delays, push force and
+push timing: **221 inputs**. Its additional input weights start at zero, preserving
+the original learned value function; new normalizer entries start at zero mean
+and unit standard deviation. Actor weights/statistics are restored exactly.
+
+Rewards and the nominal pendulum frequency are retained. Height reward and fall
+detection use distance above the sloping floor. Checkpoint format 5 saves and
+checks the profile version/ranges; formats 2–4 still load with their original
+observations and fixed physics. ONNX export keeps the same 65-input deployment
+contract; simulation randomizations are not embedded in the ONNX model.
+
+Native evaluation samples fresh domains independently of the training pool.
+Use identical seeds for paired baseline/fine-tuned comparisons:
+
+```bash
+.venv/bin/python experiments/mujoco-rl/evaluate.py \
+  experiments/mujoco-rl/runs/no-imu-dr-all-20261201/latest.pkl \
+  --randomized --seeds 16 --seed-start 20001 --seconds 20 \
+  --output experiments/mujoco-rl/runs/no-imu-dr-all-20261201/randomized-eval.json
+# Interactive playback with all randomizations; R reproduces the same trial:
+.venv/bin/python experiments/mujoco-rl/play.py \
+  experiments/mujoco-rl/runs/no-imu-dr-all-20261201/latest.pkl \
+  --randomized --domain-seed 20001
+```
+
+Omit `--randomized` for nominal native playback/evaluation, including when a
+checkpoint was trained with domain randomization. ONNX export and optional
+rollout parity use the commands in the next section with the new run path.
+
 ## No-IMU forward/backward policy
 
 Train a **fresh** motor-feedback policy, with no domain randomization:
@@ -151,7 +239,8 @@ motion, leg 4 was mostly unloaded (0–9.5% contact above 1 N), while the other 
 carried the robot. Dominant hip-motion frequencies included 2.6–16.1 Hz, above the
 0.97–1.29 Hz reward clock. The soft gait rewards did not establish the intended
 diagonal cadence. Speed tracking improved without IMU input, but this is not a
-validated hardware gait; gait refinement should precede domain-randomization work.
+validated hardware gait. This policy was accepted as the baseline for the initial
+domain-randomization experiment.
 
 `actor.onnx` passed graph checks and JAX parity: maximum action error 2.98e-7 on
 random batches and maximum target error 3.73e-7 rad across the eight native tests.

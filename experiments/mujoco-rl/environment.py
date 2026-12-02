@@ -38,6 +38,8 @@ def reward_weights(config):
 class Quadruped(Env):
     """Track nose-frame planar velocity and yaw with four hip position servos."""
 
+    reset_info_keys = ("rng", "command", "command_age", "history", "last_action", "gait_phase")
+
     def __init__(self, config=Config()):
         self.config = config
         self.model = load_model(config)
@@ -99,6 +101,17 @@ class Quadruped(Env):
     def gravity(self, data):
         return data.site_xmat[self.imu].T @ jp.array([0., 0., -1.])
 
+    def height(self, data):
+        """Return base height above the nominal horizontal floor."""
+        return data.site_xpos[self.imu, 2]
+
+    def advance(self, state, targets):
+        """Integrate one control interval and refresh endpoint sensors."""
+        data = state.pipeline_state.replace(ctrl=targets)
+        data = jax.lax.fori_loop(0, self.config.substeps,
+                                 lambda _, d: mjx.step(self.mjx_model, d), data)
+        return mjx.forward(self.mjx_model, data), {}
+
     def foot_forces(self, data):
         """Sum decoded floor-contact force magnitudes for each foot, in newtons."""
         forces, indices = support.contact_force_dim(self.mjx_model, data, 3)
@@ -142,17 +155,13 @@ class Quadruped(Env):
         """Apply one 50 Hz target, reward its command, then advance sensor history."""
         action = jp.clip(action, -1., 1.)
         targets = action_targets(action, self.model, self.config, jp)
-        data = state.pipeline_state.replace(ctrl=targets)
-        data = jax.lax.fori_loop(0, self.config.substeps,
-                                 lambda _, d: mjx.step(self.mjx_model, d), data)
-        # mj_step integrates after sensing; refresh to match native viewer observations.
-        data = mjx.forward(self.mjx_model, data)
+        data, extra_info = self.advance(state, targets)
         velocity = self.sensor(data, "local_velocity")
         if self.config.no_imu:
             velocity = self.sensor(data, "com_velocity") @ data.site_xmat[self.imu]
         gyro = self.sensor(data, "gyro")
         gravity = self.gravity(data)
-        height = data.site_xpos[self.imu, 2]
+        height = self.height(data)
         finite = jp.all(jp.isfinite(data.qpos)) & jp.all(jp.isfinite(data.qvel))
         finite &= jp.all(jp.isfinite(data.sensordata))
         fallen = (gravity[2] > -0.5) | (height < 0.14) | ~finite
@@ -204,7 +213,7 @@ class Quadruped(Env):
         command = jp.where(change, self.sample_command(key), state.info["command"])
         frame = jp.nan_to_num(self.frame(data, command, targets), nan=0., posinf=0., neginf=0.)
         history = jp.concatenate((frame[None], state.info["history"][:-1]))
-        info = {**state.info, "rng": rng, "command": command, "command_age": jp.where(change, 0, age),
+        info = {**state.info, **extra_info, "rng": rng, "command": command, "command_age": jp.where(change, 0, age),
                 "history": history, "last_action": action, "gait_phase": phase}
         obs = jax.tree.map(lambda x: jp.nan_to_num(x, nan=0., posinf=0., neginf=0.),
                            self.observations(data, history, phase, action, foot_velocity))
@@ -229,7 +238,7 @@ class FullResetWrapper(Wrapper):
             return jp.where(mask, reset, current)
 
         info = dict(state.info)
-        for key in ("rng", "command", "command_age", "history", "last_action", "gait_phase"):
+        for key in self.env.unwrapped.reset_info_keys:
             info[key] = jax.tree.map(choose, fresh.info[key], info[key])
         return state.replace(
             pipeline_state=jax.tree.map(choose, fresh.pipeline_state, state.pipeline_state),

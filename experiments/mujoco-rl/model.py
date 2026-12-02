@@ -32,6 +32,9 @@ class Config:
     gait_speed_scale: float = 1.0
     gait_max_frequency: float = 2.0
     gait_duty_factor: float = 0.6
+    domain_randomization: bool = False
+    domain_seed: int = 1
+    domain_count: int = 512
 
     def __post_init__(self):
         positive = (self.control_dt, self.simulation_dt, self.action_scale,
@@ -63,6 +66,10 @@ class Config:
             raise ValueError("gait_max_frequency must be finite and positive")
         if not 0.5 <= self.gait_duty_factor < 1:
             raise ValueError("gait_duty_factor must be in [0.5, 1)")
+        if self.domain_randomization and (not self.no_imu or not self.feet_only_contacts):
+            raise ValueError("Domain randomization requires the motor-only feet-only task")
+        if self.domain_count < 1 or self.domain_count != int(self.domain_count):
+            raise ValueError("domain_count must be a positive integer")
 
     @property
     def frame_size(self):
@@ -71,7 +78,8 @@ class Config:
     @property
     def observation_sizes(self):
         actor = self.frame_size * self.history
-        return {"actor": actor, "critic": actor + (88 if self.no_imu else 7)}
+        return {"actor": actor, "critic": actor + (88 if self.no_imu else 7)
+                + (68 if self.domain_randomization else 0)}
 
     @property
     def command_slice(self):

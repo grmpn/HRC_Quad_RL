@@ -1,7 +1,7 @@
 """Train asymmetric PPO on the quadruped MJCF with MJX and Brax."""
 
 import argparse
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime
 from functools import partial
 import importlib.metadata
@@ -18,7 +18,7 @@ from brax.training.agents.ppo import train as ppo
 
 from environment import Quadruped, reward_weights, wrap_for_training
 from model import Config
-from policy import NETWORK, load_checkpoint, network_factory, save_checkpoint
+from policy import NETWORK, expand_critic, load_checkpoint, network_factory, save_checkpoint
 
 
 def main():
@@ -33,6 +33,7 @@ def main():
     parser.add_argument("--eval-envs", type=int, default=32)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--critic-width", type=int, default=256, help="width of each of the three critic layers")
+    parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--forward-limit", type=float, default=0.3)
     parser.add_argument("--lateral-limit", type=float, default=0.1)
     parser.add_argument("--yaw-limit", type=float, default=0.5)
@@ -43,6 +44,9 @@ def main():
     parser.add_argument("--gait-speed-scale", type=float, default=1.0)
     parser.add_argument("--gait-max-frequency", type=float, default=2.0)
     parser.add_argument("--gait-duty-factor", type=float, default=0.6)
+    parser.add_argument("--domain-randomization", action="store_true", help="enable the complete mild randomization profile")
+    parser.add_argument("--domain-seed", type=int, default=1)
+    parser.add_argument("--domain-count", type=int, default=512)
     parser.add_argument("--solver-iterations", type=int, default=8)
     parser.add_argument("--line-search-iterations", type=int, default=8)
     parser.add_argument("--episode-seconds", type=float, default=10.)
@@ -55,6 +59,8 @@ def main():
             parser.error(f"{key} must be positive")
     if args.batch_size * args.minibatches % args.num_envs:
         parser.error("batch-size * minibatches must be divisible by num-envs")
+    if not 0 < args.learning_rate < float("inf"):
+        parser.error("learning-rate must be finite and positive")
     config = Config(forward_limit=args.forward_limit, lateral_limit=0. if args.no_imu else args.lateral_limit,
                     yaw_limit=0. if args.no_imu else args.yaw_limit, simulation_dt=args.simulation_dt,
                     episode_seconds=args.episode_seconds,
@@ -72,16 +78,32 @@ def main():
         restore_params, previous_steps = payload["params"], payload["steps"]
         network = payload["network"]
         print("Warm start: using the checkpoint's task, physics, and networks; optimizer restarts.", flush=True)
+    if args.domain_randomization:
+        config = replace(config, domain_randomization=True, domain_seed=args.domain_seed,
+                         domain_count=args.domain_count)
+        if restore_params is not None:
+            restore_params = expand_critic(restore_params, config.observation_sizes["critic"])
     output = args.output or Path(__file__).parent / "runs" / datetime.now().strftime("%Y%m%d-%H%M%S")
     output.mkdir(parents=True, exist_ok=False)
     versions = {name: importlib.metadata.version(name) for name in ("mujoco", "mujoco-mjx", "brax", "jax", "flax", "optax")}
     (output / "config.json").write_text(json.dumps({"environment": asdict(config), "network": network, "rewards": reward_weights(config),
         "arguments": vars(args), "versions": versions}, default=str, indent=2) + "\n")
     print(f"Devices: {jax.devices()}\nRun: {output.resolve()}", flush=True)
-    env = Quadruped(config)
+    eval_env = None
+    if config.domain_randomization:
+        from randomization import PROFILE
+        from randomized_environment import RandomizedQuadruped
+        (output / "randomization.json").write_text(json.dumps(PROFILE, indent=2) + "\n")
+        print(f"Preparing {config.domain_count} physical domains and 64 held-out evaluation domains...", flush=True)
+        env = RandomizedQuadruped(config)
+        eval_env = RandomizedQuadruped(replace(config, domain_seed=config.domain_seed + 10000, domain_count=64))
+        env.save_bank(output / "training-domains.npz")
+        eval_env.save_bank(output / "evaluation-domains.npz")
+    else:
+        env = Quadruped(config)
     if config.no_imu:
         (output / "pendulum.json").write_text(json.dumps(env.pendulum, indent=2) + "\n")
-        print(f"Rigid-leg natural frequency: {env.natural_hz:.4f} Hz; no domain randomization.", flush=True)
+        print(f"Rigid-leg natural frequency: {env.natural_hz:.4f} Hz; domain randomization: {config.domain_randomization}.", flush=True)
     print(f"Actor {env.observation_size['actor']} / critic {env.observation_size['critic']} inputs; "
           f"{config.substeps} physics substeps per action.", flush=True)
     start = time.monotonic()
@@ -107,13 +129,14 @@ def main():
     ppo.train(
         environment=env, num_timesteps=args.steps, num_envs=args.num_envs,
         episode_length=config.episode_steps, wrap_env_fn=wrap_for_training,
-        learning_rate=3e-4, entropy_cost=0.01, discounting=0.99,
+        learning_rate=args.learning_rate, entropy_cost=0.01, discounting=0.99,
         unroll_length=args.unroll_length, batch_size=args.batch_size,
         num_minibatches=args.minibatches, num_updates_per_batch=4,
         normalize_observations=True, reward_scaling=1.0,
         clipping_epsilon=0.2, gae_lambda=0.95, max_grad_norm=1.0,
         network_factory=partial(network_factory, **network), seed=args.seed,
         num_evals=args.evals, num_eval_envs=args.eval_envs, deterministic_eval=True,
+        eval_env=eval_env,
         progress_fn=progress, policy_params_fn=checkpoint,
         restore_params=restore_params, run_evals=not args.skip_eval,
         # Per-epoch metrics avoid host callbacks that disable JAX's persistent cache.
