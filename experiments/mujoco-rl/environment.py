@@ -3,10 +3,12 @@
 import jax
 import jax.numpy as jp
 from mujoco import mjx
+from mujoco.mjx._src import support
 from brax.envs.base import Env, State, Wrapper
 from brax.envs.wrappers import training as wrappers
 
-from model import Config, FRAME_SIZE, action_targets, load_model, observation_frame, settled_data
+from gait import pendulum_parameters, schedule
+from model import Config, action_targets, load_model, motor_frame, observation_frame, settled_data
 
 REWARD_WEIGHTS = {
     "tracking_linear": 1.5,
@@ -23,6 +25,14 @@ REWARD_WEIGHTS = {
     "alive": 0.2,
     "fall": -5.0,
 }
+
+GAIT_WEIGHTS = {"swing_velocity": 0.6, "swing_contact_force": -0.4,
+                "stance_slip": -0.1, "contact_overload": -0.1}
+
+
+def reward_weights(config):
+    """Keep historical rewards unchanged when loading an IMU policy."""
+    return {**REWARD_WEIGHTS, **(GAIT_WEIGHTS if config.no_imu else {})}
 
 
 class Quadruped(Env):
@@ -43,11 +53,19 @@ class Quadruped(Env):
                         int(self.model.sensor(name).adr[0]) + 3)
             for name in ("gyro", "accelerometer", "local_velocity")
         }
+        self.weights = reward_weights(config)
+        if config.no_imu:
+            adr = int(self.model.sensor("com_velocity").adr[0])
+            self.sensor_slices["com_velocity"] = slice(adr, adr + 3)
+            self.feet = jp.array([self.model.geom(f"Leg_{leg}_Shin_foot_collision").id for leg in range(1, 5)])
+            self.floor = self.model.geom("floor").id
+            self.pendulum = pendulum_parameters(self.model, data)
+            self.natural_hz = self.pendulum["natural_hz"]
+            self.force_scale = float(self.model.body_mass.sum() * 9.81 / 2)
 
     @property
     def observation_size(self):
-        actor = FRAME_SIZE * self.config.history
-        return {"actor": actor, "critic": actor + 7}
+        return self.config.observation_sizes
 
     @property
     def action_size(self):
@@ -73,14 +91,36 @@ class Quadruped(Env):
         return data.sensordata[self.sensor_slices[name]]
 
     def frame(self, data, command, last_target):
+        if self.config.no_imu:
+            return motor_frame(data.qpos[7:], data.qvel[6:], data.actuator_force, command, jp)
         return observation_frame(data.qpos[7:], data.qvel[6:], self.sensor(data, "gyro"),
                                  self.sensor(data, "accelerometer"), command, last_target, jp)
 
     def gravity(self, data):
         return data.site_xmat[self.imu].T @ jp.array([0., 0., -1.])
 
-    def observations(self, data, history):
+    def foot_forces(self, data):
+        """Sum decoded floor-contact force magnitudes for each foot, in newtons."""
+        forces, indices = support.contact_force_dim(self.mjx_model, data, 3)
+        contact = data._impl.contact
+        geoms = contact.geom[indices]
+        touching = (contact.dist[indices] <= 0) & jp.any(geoms == self.floor, axis=1)
+        matches = jp.any(geoms[:, :, None] == self.feet[None, None, :], axis=1)
+        return jp.sum(matches * (touching * jp.linalg.norm(forces[:, :3], axis=1))[:, None], axis=0)
+
+    def observations(self, data, history, phase=0., last_action=None, foot_velocity=None):
         actor = history.reshape(-1)
+        if self.config.no_imu:
+            rotation = data.site_xmat[self.imu]
+            frequency, _, _ = schedule(phase, history[0, 12], self.natural_hz, self.config, jp)
+            feet = (data.geom_xpos[self.feet] - data.site_xpos[self.imu]) @ rotation
+            critic = jp.concatenate((actor, data.qpos[2:], data.qvel, data.qacc,
+                                     self.sensor(data, "gyro"), self.sensor(data, "accelerometer"),
+                                     self.sensor(data, "com_velocity") @ rotation, self.gravity(data),
+                                     feet.reshape(-1), foot_velocity.reshape(-1), self.foot_forces(data),
+                                     jp.array([jp.sin(2 * jp.pi * phase), jp.cos(2 * jp.pi * phase), frequency]),
+                                     last_action))
+            return {"actor": actor, "critic": critic}
         critic = jp.concatenate((actor, self.gravity(data), self.sensor(data, "local_velocity"),
                                  data.site_xpos[self.imu, 2:3]))
         return {"actor": actor, "critic": critic}
@@ -90,10 +130,12 @@ class Quadruped(Env):
         command = self.sample_command(key)
         history = jp.tile(self.frame(self.initial, command, jp.zeros(4)), (self.config.history, 1))
         info = {"rng": rng, "command": command, "command_age": jp.int32(0),
-                "history": history, "last_action": jp.zeros(4)}
-        metrics = {name: jp.float32(0) for name in REWARD_WEIGHTS}
+                "history": history, "last_action": jp.zeros(4), "gait_phase": jp.float32(0)}
+        metrics = {name: jp.float32(0) for name in self.weights}
         metrics.update({name: jp.float32(0) for name in ("error_forward", "error_lateral", "error_yaw")})
-        return State(self.initial, self.observations(self.initial, history),
+        if self.config.no_imu:
+            metrics.update({name: jp.float32(0) for name in ("gait_frequency", "foot_force_max")})
+        return State(self.initial, self.observations(self.initial, history, 0., jp.zeros(4), jp.zeros((4, 3))),
                      jp.float32(0), jp.float32(0), metrics, info)
 
     def step(self, state, action):
@@ -106,6 +148,8 @@ class Quadruped(Env):
         # mj_step integrates after sensing; refresh to match native viewer observations.
         data = mjx.forward(self.mjx_model, data)
         velocity = self.sensor(data, "local_velocity")
+        if self.config.no_imu:
+            velocity = self.sensor(data, "com_velocity") @ data.site_xmat[self.imu]
         gyro = self.sensor(data, "gyro")
         gravity = self.gravity(data)
         height = data.site_xpos[self.imu, 2]
@@ -114,7 +158,7 @@ class Quadruped(Env):
         fallen = (gravity[2] > -0.5) | (height < 0.14) | ~finite
         error = jp.concatenate((velocity[:2], gyro[2:3])) - state.info["command"]
         terms = {
-            "tracking_linear": jp.exp(-jp.sum(error[:2] ** 2) / 0.25),
+            "tracking_linear": jp.exp(-jp.sum(error[:2] ** 2) / (0.04 if self.config.no_imu else 0.25)),
             "tracking_yaw": jp.exp(-error[2] ** 2 / 0.25),
             "upright": jp.sum(gravity[:2] ** 2),
             "vertical_velocity": velocity[2] ** 2,
@@ -130,12 +174,30 @@ class Quadruped(Env):
             "alive": jp.float32(1),
             "fall": fallen.astype(jp.float32),
         }
-        metrics = {name: jp.nan_to_num(value * REWARD_WEIGHTS[name] * self.dt,
+        phase = state.info["gait_phase"]
+        foot_velocity = jp.zeros((4, 3))
+        if self.config.no_imu:
+            frequency, _, _ = schedule(phase, state.info["command"][0], self.natural_hz, self.config, jp)
+            phase = jp.where(frequency > 0, (phase + frequency * self.dt) % 1, 0.)
+            _, swing, target = schedule(phase, state.info["command"][0], self.natural_hz, self.config, jp)
+            foot_velocity = ((data.geom_xpos[self.feet] - state.pipeline_state.geom_xpos[self.feet]) / self.dt
+                             @ data.site_xmat[self.imu])
+            relative_velocity = foot_velocity[:, 0] - velocity[0]
+            forces = self.foot_forces(data)
+            terms.update({
+                "swing_velocity": jp.mean(swing * jp.exp(-((relative_velocity - target) / 0.15) ** 2)),
+                "swing_contact_force": jp.mean(swing * (1 - jp.exp(-(forces / self.force_scale) ** 2))),
+                "stance_slip": jp.mean((1 - swing) * (1 - jp.exp(-jp.sum(foot_velocity[:, :2] ** 2, axis=1) / 0.01))),
+                "contact_overload": jp.mean(jp.maximum(forces / self.force_scale - 2, 0) ** 2),
+            })
+        metrics = {name: jp.nan_to_num(value * self.weights[name] * self.dt,
                                       nan=0., posinf=0., neginf=0.)
                    for name, value in terms.items()}
         reward = sum(metrics.values())
         metrics.update({f"error_{name}": jp.nan_to_num(jp.abs(error[i]), nan=1., posinf=1.)
                         for i, name in enumerate(("forward", "lateral", "yaw"))})
+        if self.config.no_imu:
+            metrics.update(gait_frequency=frequency, foot_force_max=jp.max(forces))
         rng, key = jax.random.split(state.info["rng"])
         age = state.info["command_age"] + 1
         change = age >= self.config.command_steps
@@ -143,9 +205,9 @@ class Quadruped(Env):
         frame = jp.nan_to_num(self.frame(data, command, targets), nan=0., posinf=0., neginf=0.)
         history = jp.concatenate((frame[None], state.info["history"][:-1]))
         info = {**state.info, "rng": rng, "command": command, "command_age": jp.where(change, 0, age),
-                "history": history, "last_action": action}
+                "history": history, "last_action": action, "gait_phase": phase}
         obs = jax.tree.map(lambda x: jp.nan_to_num(x, nan=0., posinf=0., neginf=0.),
-                           self.observations(data, history))
+                           self.observations(data, history, phase, action, foot_velocity))
         return state.replace(pipeline_state=data, obs=obs, reward=reward,
                              done=fallen.astype(jp.float32),
                              metrics={**state.metrics, **metrics}, info=info)
@@ -167,7 +229,7 @@ class FullResetWrapper(Wrapper):
             return jp.where(mask, reset, current)
 
         info = dict(state.info)
-        for key in ("rng", "command", "command_age", "history", "last_action"):
+        for key in ("rng", "command", "command_age", "history", "last_action", "gait_phase"):
             info[key] = jax.tree.map(choose, fresh.info[key], info[key])
         return state.replace(
             pipeline_state=jax.tree.map(choose, fresh.pipeline_state, state.pipeline_state),

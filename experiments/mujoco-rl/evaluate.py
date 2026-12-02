@@ -1,0 +1,131 @@
+"""Evaluate motor-only policies in native MuJoCo, optionally checking ONNX parity."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+
+os.environ.setdefault("JAX_PLATFORMS", "cpu")
+
+import jax
+import mujoco
+import numpy as np
+
+from gait import pendulum_parameters, schedule
+from model import action_targets, load_model, motor_frame, settled_data
+from policy import inference_policy, load_checkpoint
+
+
+def rollout(model, config, policy, commands, seconds, onnx_policy=None):
+    """Test a fixed command or equal-duration command segments from settled standing."""
+    data = settled_data(model)
+    imu = model.site("imu").id
+    feet = [model.geom(f"Leg_{leg}_Shin_foot_collision").id for leg in range(1, 5)]
+    start = data.subtree_com[1].copy()
+    natural_hz = pendulum_parameters(model, data)["natural_hz"]
+    history = None
+    if onnx_policy:
+        onnx_policy.reset()
+    velocities, errors, forces, positions, frequencies, command_trace, torques = [], [], [], [], [], [], []
+    max_difference = 0.
+    fallen = False
+    for step in range(round(seconds / config.control_dt)):
+        forward = commands[min(int(step * config.control_dt / seconds * len(commands)), len(commands) - 1)]
+        command = np.array([forward, 0., 0.], dtype=np.float32)
+        frame = motor_frame(data.qpos[7:], data.qvel[6:], data.actuator_force, command).astype(np.float32)
+        if history is None:
+            history = np.tile(frame, (config.history, 1))
+        else:
+            history[1:] = history[:-1].copy()
+            history[0] = frame
+        action = np.asarray(policy({"actor": history.reshape(-1)}, jax.random.PRNGKey(0))[0])
+        targets = action_targets(action, model, config)
+        if onnx_policy:
+            other = onnx_policy(data.qpos[7::2], data.qvel[6::2], data.actuator_force, forward)
+            np.testing.assert_allclose(other, targets, atol=2e-5, rtol=2e-5)
+            max_difference = max(max_difference, float(np.max(np.abs(other - targets))))
+        data.ctrl[:] = targets
+        mujoco.mj_step(model, data, nstep=config.substeps)
+        mujoco.mj_forward(model, data)
+        if not np.isfinite(data.qpos).all() or not np.isfinite(data.qvel).all() or any(w.number for w in data.warning):
+            raise RuntimeError(f"Unstable simulation at {data.time}")
+        rotation = data.site_xmat[imu].reshape(3, 3)
+        velocity = np.r_[data.sensor("com_velocity").data @ rotation, data.sensor("gyro").data[2]]
+        error = velocity[[0, 1, 3]] - command
+        foot_force = np.zeros(4)
+        for index in range(data.ncon):
+            force = np.zeros(6)
+            mujoco.mj_contactForce(model, data, index, force)
+            for leg, geom in enumerate(feet):
+                if geom in data.contact[index].geom:
+                    foot_force[leg] += np.linalg.norm(force[:3])
+        velocities.append(velocity[[0, 1, 3]])
+        errors.append(error)
+        forces.append(foot_force)
+        positions.append(data.qpos[7::2].copy())
+        torques.append(data.actuator_force.copy())
+        frequencies.append(float(schedule(0., forward, natural_hz, config)[0]))
+        command_trace.append(float(forward))
+        fallen = rotation[2, 2] < 0.5 or data.site_xpos[imu, 2] < 0.14
+        if fallen:
+            break
+    velocities, errors, forces, positions = map(np.asarray, (velocities, errors, forces, positions))
+    # FFT is a diagnostic of realized hip motion, not a claim of footfall cadence.
+    settled = positions[len(positions) // 4:]
+    spectrum = np.abs(np.fft.rfft((settled - settled.mean(axis=0)) * np.hanning(len(settled))[:, None], axis=0))
+    spectrum[0] = 0
+    bins = np.fft.rfftfreq(len(settled), config.control_dt)
+    result = {"commands": commands, "seconds": float(data.time), "fell": bool(fallen),
+              "mean_velocity": velocities.mean(axis=0).tolist(),
+              "velocity_rmse": np.sqrt(np.mean(errors ** 2, axis=0)).tolist(),
+              "com_displacement_world": (data.subtree_com[1] - start).tolist(),
+              "contact_fraction": (forces > 1).mean(axis=0).tolist(),
+              "peak_foot_force_N": forces.max(axis=0).tolist(),
+              "peak_motor_torque_Nm": np.abs(torques).max(axis=0).tolist(),
+              "mean_scheduled_frequency_hz": float(np.mean(frequencies)),
+              "dominant_hip_frequency_hz": bins[spectrum.argmax(axis=0)].tolist(),
+              "max_onnx_target_error_rad": max_difference if onnx_policy else None,
+              "segments": []}
+    command_trace = np.asarray(command_trace)
+    for forward in dict.fromkeys(commands):
+        mask = command_trace == forward
+        if mask.any():
+            result["segments"].append({"command": forward, "samples": int(mask.sum()),
+                "mean_velocity": velocities[mask].mean(axis=0).tolist(),
+                "velocity_rmse": np.sqrt(np.mean(errors[mask] ** 2, axis=0)).tolist()})
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("checkpoint", type=Path)
+    parser.add_argument("--onnx", type=Path)
+    parser.add_argument("--seconds", type=float, default=20.)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    if args.output.exists():
+        parser.error("Output already exists")
+    if not np.isfinite(args.seconds) or args.seconds < 1:
+        parser.error("--seconds must be finite and >= 1")
+    payload, config = load_checkpoint(args.checkpoint)
+    if not config.no_imu:
+        parser.error("This evaluator requires a motor-only checkpoint")
+    model = load_model(config)
+    policy = inference_policy(payload, config)
+    runtime = None
+    if args.onnx:
+        from onnx_policy import MotorPolicy
+        runtime = MotorPolicy(args.onnx)
+    speeds = [0., *[config.forward_limit * fraction for fraction in (.25, -.25, .5, -.5, 1., -1.)]]
+    cases = {f"{speed:+.3f}": [speed] for speed in speeds}
+    cases["switch"] = [0., config.forward_limit / 2, 0., -config.forward_limit / 2, 0.]
+    results = {}
+    for name, commands in cases.items():
+        results[name] = rollout(model, config, policy, commands, args.seconds, runtime)
+        print(json.dumps({"case": name, **results[name]}), flush=True)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps({"training_steps": payload["steps"], "results": results}, indent=2) + "\n")
+
+
+if __name__ == "__main__":
+    main()

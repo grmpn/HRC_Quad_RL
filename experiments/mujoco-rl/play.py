@@ -16,7 +16,7 @@ import jax
 import mujoco
 import numpy as np
 
-from model import action_targets, load_model, observation_frame, settled_data
+from model import action_targets, load_model, motor_frame, observation_frame, settled_data
 from policy import inference_policy, load_checkpoint
 
 KEY_COMMANDS = {ord("W"): (0, 0.05), ord("S"): (0, -0.05),
@@ -65,6 +65,8 @@ def main():
     last_target = np.zeros(4, dtype=np.float32)
 
     def frame():
+        if config.no_imu:
+            return motor_frame(data.qpos[7:], data.qvel[6:], data.actuator_force, command).astype(np.float32)
         return observation_frame(data.qpos[7:], data.qvel[6:], data.sensor("gyro").data,
                                  data.sensor("accelerometer").data, command, last_target).astype(np.float32)
 
@@ -122,7 +124,7 @@ def main():
                     command = adjust_command(command, event, config.command_limits)
             if not paused and not close:
                 # New keyboard commands enter the most recent frame immediately.
-                history[0, 22:25] = command
+                history[0, config.command_slice] = command[:1] if config.no_imu else command
                 action, _ = policy({"actor": history.reshape(-1)}, key)
                 last_target = np.asarray(action_targets(np.asarray(action), model, config), dtype=np.float32)
                 data.ctrl[:] = last_target
@@ -133,7 +135,9 @@ def main():
                     raise RuntimeError(f"Unstable native simulation at {data.time:.3f} s")
                 history[1:] = history[:-1].copy()
                 history[0] = frame()
-                measured = np.r_[data.sensor("local_velocity").data[:2], data.sensor("gyro").data[2]]
+                linear = (data.sensor("com_velocity").data @ data.site_xmat[imu].reshape(3, 3)
+                          if config.no_imu else data.sensor("local_velocity").data)
+                measured = np.r_[linear[:2], data.sensor("gyro").data[2]]
                 squared_error += (measured - command) ** 2
                 velocity_sum += measured
                 samples += 1

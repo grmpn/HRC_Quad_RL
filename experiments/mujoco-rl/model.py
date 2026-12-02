@@ -28,6 +28,10 @@ class Config:
     solver_iterations: int = 8
     line_search_iterations: int = 8
     feet_only_contacts: bool = False
+    no_imu: bool = False
+    gait_speed_scale: float = 1.0
+    gait_max_frequency: float = 2.0
+    gait_duty_factor: float = 0.6
 
     def __post_init__(self):
         positive = (self.control_dt, self.simulation_dt, self.action_scale,
@@ -51,6 +55,27 @@ class Config:
             raise ValueError("collision_hull_vertices must be zero (full) or an integer >= 4")
         if any(x < 1 or x != int(x) for x in (self.solver_iterations, self.line_search_iterations)):
             raise ValueError("Solver iteration limits must be positive integers")
+        if self.no_imu and (self.lateral_limit != 0 or self.yaw_limit != 0):
+            raise ValueError("The motor-only actor accepts forward/backward commands only")
+        if not np.isfinite(self.gait_speed_scale) or self.gait_speed_scale < 0:
+            raise ValueError("gait_speed_scale must be finite and nonnegative")
+        if not np.isfinite(self.gait_max_frequency) or self.gait_max_frequency <= 0:
+            raise ValueError("gait_max_frequency must be finite and positive")
+        if not 0.5 <= self.gait_duty_factor < 1:
+            raise ValueError("gait_duty_factor must be in [0.5, 1)")
+
+    @property
+    def frame_size(self):
+        return 13 if self.no_imu else FRAME_SIZE
+
+    @property
+    def observation_sizes(self):
+        actor = self.frame_size * self.history
+        return {"actor": actor, "critic": actor + (88 if self.no_imu else 7)}
+
+    @property
+    def command_slice(self):
+        return slice(12, 13) if self.no_imu else slice(22, 25)
 
     @property
     def command_limits(self):
@@ -98,6 +123,9 @@ def load_model(config):
                        ("local_velocity", mujoco.mjtSensor.mjSENS_VELOCIMETER)):
         spec.add_sensor(name=name, type=kind, objtype=mujoco.mjtObj.mjOBJ_SITE,
                         objname="imu")
+    if config.no_imu:
+        spec.add_sensor(name="com_velocity", type=mujoco.mjtSensor.mjSENS_SUBTREELINVEL,
+                        objtype=mujoco.mjtObj.mjOBJ_BODY, objname="base_link")
     model = spec.compile()
     if (model.nq, model.nv, model.nu, model.ntendon) != (15, 14, 4, 4):
         raise ValueError("Expected a floating base, eight hinges, four hip actuators, and four springs")
@@ -114,6 +142,11 @@ def load_model(config):
 def observation_frame(joint_pos, joint_vel, gyro, accelerometer, command, last_target, xp=np):
     """Pack only encoders, raw IMU, desired velocity, and previous hip targets."""
     return xp.concatenate((joint_pos, joint_vel, gyro, accelerometer, command, last_target))
+
+
+def motor_frame(joint_pos, joint_vel, torque, command, xp=np):
+    """Pack output-side hip feedback and forward command; no privileged inputs."""
+    return xp.concatenate((joint_pos[::2], joint_vel[::2], torque, command[:1]))
 
 
 def action_targets(action, model, config, xp=np):

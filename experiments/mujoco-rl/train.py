@@ -16,7 +16,7 @@ os.environ.setdefault("JAX_COMPILATION_CACHE_DIR", str(Path(__file__).parent / "
 import jax
 from brax.training.agents.ppo import train as ppo
 
-from environment import Quadruped, REWARD_WEIGHTS, wrap_for_training
+from environment import Quadruped, reward_weights, wrap_for_training
 from model import Config
 from policy import NETWORK, load_checkpoint, network_factory, save_checkpoint
 
@@ -39,6 +39,10 @@ def main():
     parser.add_argument("--simulation-dt", type=float, default=0.0005)
     parser.add_argument("--collision-hull-vertices", type=int, default=16, help="0 keeps full collision hulls")
     parser.add_argument("--feet-only", action="store_true", help="only foot spheres collide with the floor")
+    parser.add_argument("--no-imu", action="store_true", help="hip position/velocity/torque and forward command only")
+    parser.add_argument("--gait-speed-scale", type=float, default=1.0)
+    parser.add_argument("--gait-max-frequency", type=float, default=2.0)
+    parser.add_argument("--gait-duty-factor", type=float, default=0.6)
     parser.add_argument("--solver-iterations", type=int, default=8)
     parser.add_argument("--line-search-iterations", type=int, default=8)
     parser.add_argument("--episode-seconds", type=float, default=10.)
@@ -51,13 +55,15 @@ def main():
             parser.error(f"{key} must be positive")
     if args.batch_size * args.minibatches % args.num_envs:
         parser.error("batch-size * minibatches must be divisible by num-envs")
-    config = Config(forward_limit=args.forward_limit, lateral_limit=args.lateral_limit,
-                    yaw_limit=args.yaw_limit, simulation_dt=args.simulation_dt,
+    config = Config(forward_limit=args.forward_limit, lateral_limit=0. if args.no_imu else args.lateral_limit,
+                    yaw_limit=0. if args.no_imu else args.yaw_limit, simulation_dt=args.simulation_dt,
                     episode_seconds=args.episode_seconds,
                     collision_hull_vertices=args.collision_hull_vertices,
                     solver_iterations=args.solver_iterations,
                     line_search_iterations=args.line_search_iterations,
-                    feet_only_contacts=args.feet_only)
+                    feet_only_contacts=args.feet_only, no_imu=args.no_imu,
+                    gait_speed_scale=args.gait_speed_scale, gait_max_frequency=args.gait_max_frequency,
+                    gait_duty_factor=args.gait_duty_factor)
     restore_params = None
     previous_steps = 0
     network = {**NETWORK, "value_hidden_layer_sizes": (args.critic_width,) * 3}
@@ -69,10 +75,13 @@ def main():
     output = args.output or Path(__file__).parent / "runs" / datetime.now().strftime("%Y%m%d-%H%M%S")
     output.mkdir(parents=True, exist_ok=False)
     versions = {name: importlib.metadata.version(name) for name in ("mujoco", "mujoco-mjx", "brax", "jax", "flax", "optax")}
-    (output / "config.json").write_text(json.dumps({"environment": asdict(config), "network": network, "rewards": REWARD_WEIGHTS,
+    (output / "config.json").write_text(json.dumps({"environment": asdict(config), "network": network, "rewards": reward_weights(config),
         "arguments": vars(args), "versions": versions}, default=str, indent=2) + "\n")
     print(f"Devices: {jax.devices()}\nRun: {output.resolve()}", flush=True)
     env = Quadruped(config)
+    if config.no_imu:
+        (output / "pendulum.json").write_text(json.dumps(env.pendulum, indent=2) + "\n")
+        print(f"Rigid-leg natural frequency: {env.natural_hz:.4f} Hz; no domain randomization.", flush=True)
     print(f"Actor {env.observation_size['actor']} / critic {env.observation_size['critic']} inputs; "
           f"{config.substeps} physics substeps per action.", flush=True)
     start = time.monotonic()
