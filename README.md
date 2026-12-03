@@ -14,6 +14,9 @@ uv pip sync --python .venv/bin/python requirements-installed.txt
 .venv/bin/python experiments/mujoco-rl/play.py \
   experiments/mujoco-rl/runs/no-imu-forward-20261201/latest.pkl
 ```
+Use ```w``` to increase linear velocity command up to ```0.30``` m/s. 
+
+Use ```s``` to decrease linear velocity command down to ```-0.30``` m/s. 
 
 ## Domain randomized model
 
@@ -22,3 +25,6 @@ uv pip sync --python .venv/bin/python requirements-installed.txt
   experiments/mujoco-rl/runs/no-imu-dr-all-20261201/latest.pkl \
   --randomized --domain-seed 20001
 ```
+Use ```w``` to increase linear velocity command up to ```0.30``` m/s. 
+
+Use ```s``` to decrease linear velocity command down to ```-0.30``` m/s. 
