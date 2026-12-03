@@ -1,0 +1,11 @@
+{
+  "passed": true,
+  "metric_records": 16,
+  "periodic_checkpoints": 15,
+  "additional_steps": 15052800,
+  "total_steps": 30105600,
+  "ppo_wall_seconds": 1796.9578147990105,
+  "final_gpu_eval_return": 20.07318878173828,
+  "final_gpu_eval_length": 500.0,
+  "original_baseline_unchanged": true
+}
