@@ -5,6 +5,97 @@ This experiment trains four hip position targets on the tracked
 original spatial spring tendons, servo gains are 30/1, and hip torque limits
 are ±10 N m. Historical checkpoints continue to use `scene.xml`.
 
+## Phase-aware gait experiments
+
+The [master experiment summary](EXPERIMENT_SUMMARY.md) reports average forward
+velocity, yaw rate, tracking error, and each foot's contact percentage per command.
+It updates automatically after every run; unfinished results remain pending.
+
+`--no-imu --gait {trot,bound,pace,walk}` selects the new forward/backward task.
+The actor receives five motor-feedback/command frames (65 values), followed by
+the current global phase sine and cosine: **67 inputs**. The nominal critic has
+**155 inputs**. The clock advances at the saved speed-dependent pendulum schedule
+once per 20 ms control interval and resets on stop or episode reset. It is not
+a measured contact phase. Playback, native evaluation, and the standalone ONNX
+runtime use the same clock. The hardware model's free-swing estimate is 0.7693 Hz;
+default cadence is about 1.154 Hz at 0.15 m/s and 1.539 Hz at 0.30 m/s.
+
+Leg order is **1 rear right, 2 front right, 3 front left, 4 rear left**.
+Desired stance is `(phase + offset) % 1 < duty_factor`; stopping requires all
+four feet in contact.
+
+| Gait | Phase offsets, legs 1–4 | Default stance fraction | Shared command groups |
+| --- | --- | --- | --- |
+| Trot | 0, .5, 0, .5 | .60 | 1/3 and 2/4 |
+| Bound | 0, .5, .5, 0 | .60 | 1/4 and 2/3 |
+| Pace | 0, 0, .5, .5 | .60 | 1/2 and 3/4 |
+| Walk | 0, .75, .25, .5 | .75 | Four independent commands |
+
+Walk swings one foot at a time in cyclic order 1, 2, 4, 3. Override offsets with
+`--gait-phase-offsets P1 P2 P3 P4` and stance duration with `--gait-duty-factor`.
+Offsets must be in [0, 1). `--symmetric-actions` makes the actor emit two values
+for trot, bound, or pace. Commands expand to the listed pairs, with joint-axis
+signs `[+1, -1, +1, +1]` so equal commands mean equal physical swing directions.
+Four-action variants retain independent joint commands. Shared pairs must have
+equal phases; walk rejects this option. Action-rate regularization uses the four
+expanded commands in both modes, keeping its physical scale consistent.
+
+The new reward keeps the existing stability, effort, swing-velocity, swing-force,
+slip, and overload terms, with these changes (all multiplied by control dt):
+
+| Term | Weight and definition |
+| --- | --- |
+| Forward tracking | +1.5 × exp(-(COM vx − command)² / .04) |
+| Lateral velocity | −5 × COM vy² |
+| Yaw rate | −.5 × gyro z² |
+| Whole contact schedule | +1 × mean of each foot's stance/swing match |
+
+There is no zero-yaw tracking reward or lateral component in the forward tracking
+reward. For contact tracking, `loaded = 1 - exp(-(force / 2 N)²)`. Each stance foot
+earns `loaded`; each swing foot earns `1 - loaded`. Missing any stance foot reduces
+the reward even when the other feet are loaded. This is a soft incentive, not a
+guarantee of the requested footfalls. Native evaluation measures per-foot stance
+contact recall, swing air recall, and the fraction of frames matching all four
+desired contacts, using a >1 N contact threshold.
+
+Run the full seven-policy comparison in a **new** directory:
+
+```bash
+.venv/bin/python experiments/mujoco-rl/run_gaits.py \
+  --output experiments/mujoco-rl/runs/gaits-20261206
+```
+
+The runner serially trains trot/bound/pace/walk with four actions and then
+trot/bound/pace with two actions. Each starts from scratch with seed 0, requests
+15M transitions, uses 512 environments, 2 ms feet-only physics, 128/128/128 actor
+and critic networks, and disables domain randomization. PPO rounds each budget
+up to full batches. Every run retains periodic checkpoints, configuration, reward
+weights and metrics, then exports ONNX and executes eight 20-second native command
+tests with ONNX parity. `suite.json` records completion and comparison metrics;
+per-run logs live alongside the run folders. An error stops the suite, and existing
+directories are never overwritten. `--experiments` can select named runs such as
+`trot-4 walk-4`; use a new parent directory for any subsequent experiment.
+
+For one policy, the equivalent command is:
+
+```bash
+XLA_FLAGS=--xla_gpu_autotune_level=0 .venv/bin/python experiments/mujoco-rl/train.py \
+  --no-imu --gait trot --feet-only --simulation-dt .002 \
+  --num-envs 512 --batch-size 128 --critic-width 128 \
+  --steps 15000000 --evals 16 --eval-envs 32 \
+  --output experiments/mujoco-rl/runs/trot-phase-new
+```
+
+Checkpoint format 7 saves the gait, custom offsets, and action sharing. Formats
+2–6 preserve their original observations, rewards, actions, and physics.
+`--resume` restores the saved gait and network shape; to branch into a DR
+experiment, pass a chosen new checkpoint plus `--domain-randomization` and a new
+output path. The noisy actor retains its clock and the critic gains domain inputs.
+No IMU or contact sensing is added to the actor. For ONNX, supply 67 raw inputs
+including the clock, or use `MotorPolicy`, which maintains the clock internally
+and resets it with sensor history. Two-action ONNX models expose a two-value
+`action` output and a four-value `hip_targets` output.
+
 ## Hardware mass and feet update: 2026-12-06
 
 The new `hardware` model uses **3.7 kg excluding balls + 0.2 kg for four balls =

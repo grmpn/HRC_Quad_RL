@@ -1,5 +1,8 @@
 # HRC_Quad_RL
 
+[Master experiment summary](experiments/mujoco-rl/EXPERIMENT_SUMMARY.md): velocity
+tracking, yaw averages, and per-foot contact percentages for the gait experiments.
+
 ## Environment setup
 
 ```bash

@@ -1,6 +1,38 @@
-"""Rigid-leg pendulum estimate and speed-dependent diagonal gait schedule."""
+"""Rigid-leg pendulum estimate and configurable speed-dependent gait schedules."""
 
 import numpy as np
+
+# Leg order: rear right, front right, front left, rear left.
+PHASE_OFFSETS = {"trot": (0., .5, 0., .5), "bound": (0., .5, .5, 0.),
+                 "pace": (0., 0., .5, .5), "walk": (0., .75, .25, .5)}
+ACTION_GROUPS = {"trot": (0, 1, 0, 1), "bound": (0, 1, 1, 0), "pace": (0, 0, 1, 1)}
+HIP_SIGNS = (1., -1., 1., 1.)
+
+
+def actor_observation(history, phase, config, xp=np):
+    """Append a shared sine/cosine clock to motor history for the gait task."""
+    actor = history.reshape(-1)
+    if config.gait_task:
+        actor = xp.concatenate((actor, xp.stack((xp.sin(2 * xp.pi * phase), xp.cos(2 * xp.pi * phase)))))
+    return actor
+
+
+def advance_phase(phase, forward, natural_hz, config, xp=np):
+    """Advance the command clock once per control interval; stop resets it."""
+    frequency = schedule(phase, forward, natural_hz, config, xp)[0]
+    return xp.where(frequency > 0, (phase + frequency * config.control_dt) % 1, 0.)
+
+
+def desired_contacts(phase, forward, config, xp=np):
+    """Require every stance foot to be loaded and every swing foot to be free."""
+    leg_phase = (phase + xp.asarray(config.phase_offsets)) % 1.
+    return (leg_phase < config.gait_duty_factor) | (xp.abs(forward) <= .01)
+
+
+def contact_tracking(forces, phase, forward, config, xp=np):
+    """Score each desired stance/swing match using a 2 N load scale."""
+    loaded = 1 - xp.exp(-(forces / 2.) ** 2)
+    return xp.mean(xp.where(desired_contacts(phase, forward, config, xp), loaded, 1 - loaded))
 
 
 def pendulum_parameters(model, data):
@@ -34,7 +66,7 @@ def schedule(phase, forward, natural_hz, config, xp=np):
     frequency = xp.minimum(natural_hz * (1 + config.gait_speed_scale * speed / max(config.forward_limit, 1e-6)),
                            config.gait_max_frequency)
     frequency = xp.where(speed > 0.01, frequency, 0.)
-    leg_phase = (phase + xp.asarray([0., 0.5, 0., 0.5])) % 1.
+    leg_phase = (phase + xp.asarray(config.phase_offsets)) % 1.
     swing_phase = xp.clip((leg_phase - config.gait_duty_factor) / (1 - config.gait_duty_factor), 0., 1.)
     swing = xp.sin(xp.pi * swing_phase) ** 2
     # Integrated swing displacement cancels stance displacement for a rigid leg.

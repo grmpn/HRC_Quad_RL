@@ -11,7 +11,7 @@ import jax
 import mujoco
 import numpy as np
 
-from gait import pendulum_parameters, schedule
+from gait import actor_observation, advance_phase, desired_contacts, pendulum_parameters, schedule
 from model import action_targets, load_model, motor_frame, settled_data
 from policy import inference_policy, load_checkpoint
 
@@ -34,6 +34,8 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_s
     velocities, errors, forces, positions, frequencies, command_trace, torques = [], [], [], [], [], [], []
     max_difference = 0.
     fallen = False
+    phase = 0.
+    desired, phases = [], []
     for step in range(round(seconds / config.control_dt)):
         forward = commands[min(int(step * config.control_dt / seconds * len(commands)), len(commands) - 1)]
         command = np.array([forward, 0., 0.], dtype=np.float32)
@@ -44,7 +46,7 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_s
         else:
             history[1:] = history[:-1].copy()
             history[0] = frame
-        action = np.asarray(policy({"actor": history.reshape(-1)}, jax.random.PRNGKey(0))[0])
+        action = np.asarray(policy({"actor": actor_observation(history, phase, config)}, jax.random.PRNGKey(0))[0])
         targets = action_targets(action, model, config)
         if onnx_policy:
             other = onnx_policy(frame[:4], frame[4:8], frame[8:12], forward)
@@ -69,6 +71,9 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_s
                 if geom in data.contact[index].geom:
                     foot_force[leg] += np.linalg.norm(force[:3])
         velocities.append(velocity[[0, 1, 3]])
+        phase = advance_phase(phase, forward, natural_hz, config)
+        desired.append(desired_contacts(phase, forward, config))
+        phases.append(float(phase))
         errors.append(error)
         forces.append(foot_force)
         positions.append(data.qpos[7::2].copy())
@@ -96,6 +101,24 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_s
               "dominant_hip_frequency_hz": bins[spectrum.argmax(axis=0)].tolist(),
               "max_onnx_target_error_rad": max_difference if onnx_policy else None,
               "segments": []}
+    desired = np.asarray(desired)
+    loaded = forces > 1.
+    matches = loaded == desired
+    result["gait"] = {
+        "name": config.gait, "phase_offsets": config.phase_offsets,
+        "duty_factor": config.gait_duty_factor, "action_size": config.action_size,
+        "contact_match_per_foot": matches.mean(axis=0).tolist(),
+        "whole_pattern_match": float(matches.all(axis=1).mean()),
+        "stance_contact_recall": ((loaded & desired).sum(axis=0) / np.maximum(desired.sum(axis=0), 1)).tolist(),
+        "swing_air_recall": ((~loaded & ~desired).sum(axis=0) / np.maximum((~desired).sum(axis=0), 1)).tolist(),
+        "stance_samples": desired.sum(axis=0).tolist(),
+        "swing_samples": (~desired).sum(axis=0).tolist(),
+        "phase_bin_contact_fraction": [],
+    }
+    bins_by_phase = np.minimum((np.asarray(phases) * 32).astype(int), 31)
+    for index in range(32):
+        mask = bins_by_phase == index
+        result["gait"]["phase_bin_contact_fraction"].append(loaded[mask].mean(axis=0).tolist() if mask.any() else [None] * 4)
     if randomization:
         result["randomization"] = randomization.description()
     command_trace = np.asarray(command_trace)

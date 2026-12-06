@@ -6,6 +6,8 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
+from gait import ACTION_GROUPS, HIP_SIGNS, PHASE_OFFSETS
+
 SCENE = Path(__file__).resolve().parents[1] / "mujoco-gait/scene.xml"
 FRAME_SIZE = 29
 
@@ -41,8 +43,28 @@ class Config:
     domain_seed: int = 1
     domain_count: int = 512
     model_variant: str = "hardware"
+    gait_task: bool = False
+    gait: str = "trot"
+    gait_phase_offsets: tuple | None = None
+    symmetric_actions: bool = False
 
     def __post_init__(self):
+        if self.gait not in PHASE_OFFSETS:
+            raise ValueError("Unknown gait")
+        if self.gait_phase_offsets is not None:
+            object.__setattr__(self, "gait_phase_offsets", tuple(self.gait_phase_offsets))
+            if len(self.gait_phase_offsets) != 4 or not all(np.isfinite(x) and 0 <= x < 1 for x in self.gait_phase_offsets):
+                raise ValueError("Specify four finite gait phase offsets in [0, 1)")
+        if self.gait_task and not self.no_imu:
+            raise ValueError("The gait task requires the motor-only actor")
+        if not self.gait_task and (self.gait != "trot" or self.gait_phase_offsets is not None or self.symmetric_actions):
+            raise ValueError("Custom gaits and shared actions require gait_task")
+        if self.symmetric_actions:
+            if self.gait not in ACTION_GROUPS:
+                raise ValueError("Walk has no simultaneous leg pairs; use four actions")
+            groups = np.asarray(ACTION_GROUPS[self.gait])
+            if any(np.ptp(np.asarray(self.phase_offsets)[groups == group]) > 1e-8 for group in (0, 1)):
+                raise ValueError("Shared-action legs must have equal phase offsets")
         if self.model_variant not in ("legacy", "hardware"):
             raise ValueError("model_variant must be legacy or hardware")
         positive = (self.control_dt, self.simulation_dt, self.action_scale,
@@ -85,9 +107,17 @@ class Config:
 
     @property
     def observation_sizes(self):
-        actor = self.frame_size * self.history
+        actor = self.frame_size * self.history + (2 if self.gait_task else 0)
         return {"actor": actor, "critic": actor + (88 if self.no_imu else 7)
                 + (68 if self.domain_randomization else 0)}
+
+    @property
+    def phase_offsets(self):
+        return self.gait_phase_offsets if self.gait_phase_offsets is not None else PHASE_OFFSETS[self.gait]
+
+    @property
+    def action_size(self):
+        return 2 if self.symmetric_actions else 4
 
     @property
     def command_slice(self):
@@ -167,9 +197,17 @@ def motor_frame(joint_pos, joint_vel, torque, command, xp=np):
 
 def action_targets(action, model, config, xp=np):
     """Map bounded policy actions to hip angles; retain original servo limits."""
-    return xp.clip(xp.clip(action, -1, 1) * config.action_scale,
+    return xp.clip(leg_actions(action, config, xp) * config.action_scale,
                    xp.asarray(model.actuator_ctrlrange[:, 0]),
                    xp.asarray(model.actuator_ctrlrange[:, 1]))
+
+
+def leg_actions(action, config, xp=np):
+    """Expand two physical swing commands with the mirrored hip-axis signs."""
+    action = xp.clip(action, -1, 1)
+    if config.symmetric_actions:
+        action = action[..., xp.asarray(ACTION_GROUPS[config.gait])] * xp.asarray(HIP_SIGNS)
+    return action
 
 
 def settled_data(model):

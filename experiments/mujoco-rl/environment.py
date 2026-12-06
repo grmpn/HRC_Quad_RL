@@ -7,8 +7,8 @@ from mujoco.mjx._src import support
 from brax.envs.base import Env, State, Wrapper
 from brax.envs.wrappers import training as wrappers
 
-from gait import pendulum_parameters, schedule
-from model import Config, action_targets, load_model, motor_frame, observation_frame, settled_data
+from gait import actor_observation, advance_phase, contact_tracking, pendulum_parameters, schedule
+from model import Config, action_targets, leg_actions, load_model, motor_frame, observation_frame, settled_data
 
 REWARD_WEIGHTS = {
     "tracking_linear": 1.5,
@@ -32,7 +32,11 @@ GAIT_WEIGHTS = {"swing_velocity": 0.6, "swing_contact_force": -0.4,
 
 def reward_weights(config):
     """Keep historical rewards unchanged when loading an IMU policy."""
-    return {**REWARD_WEIGHTS, **(GAIT_WEIGHTS if config.no_imu else {})}
+    weights = {**REWARD_WEIGHTS, **(GAIT_WEIGHTS if config.no_imu else {})}
+    if config.gait_task:
+        del weights["tracking_yaw"]
+        weights.update(lateral_velocity=-5., yaw_rate=-.5, contact_tracking=1.)
+    return weights
 
 
 class Quadruped(Env):
@@ -71,7 +75,7 @@ class Quadruped(Env):
 
     @property
     def action_size(self):
-        return 4
+        return self.config.action_size
 
     @property
     def backend(self):
@@ -122,7 +126,7 @@ class Quadruped(Env):
         return jp.sum(matches * (touching * jp.linalg.norm(forces[:, :3], axis=1))[:, None], axis=0)
 
     def observations(self, data, history, phase=0., last_action=None, foot_velocity=None):
-        actor = history.reshape(-1)
+        actor = actor_observation(history, phase, self.config, jp)
         if self.config.no_imu:
             rotation = data.site_xmat[self.imu]
             frequency, _, _ = schedule(phase, history[0, 12], self.natural_hz, self.config, jp)
@@ -155,6 +159,7 @@ class Quadruped(Env):
         """Apply one 50 Hz target, reward its command, then advance sensor history."""
         action = jp.clip(action, -1., 1.)
         targets = action_targets(action, self.model, self.config, jp)
+        action = leg_actions(action, self.config, jp)
         data, extra_info = self.advance(state, targets)
         velocity = self.sensor(data, "local_velocity")
         if self.config.no_imu:
@@ -183,11 +188,15 @@ class Quadruped(Env):
             "alive": jp.float32(1),
             "fall": fallen.astype(jp.float32),
         }
+        if self.config.gait_task:
+            terms["tracking_linear"] = jp.exp(-error[0] ** 2 / .04)
+            del terms["tracking_yaw"]
+            terms.update(lateral_velocity=velocity[1] ** 2, yaw_rate=gyro[2] ** 2)
         phase = state.info["gait_phase"]
         foot_velocity = jp.zeros((4, 3))
         if self.config.no_imu:
             frequency, _, _ = schedule(phase, state.info["command"][0], self.natural_hz, self.config, jp)
-            phase = jp.where(frequency > 0, (phase + frequency * self.dt) % 1, 0.)
+            phase = advance_phase(phase, state.info["command"][0], self.natural_hz, self.config, jp)
             _, swing, target = schedule(phase, state.info["command"][0], self.natural_hz, self.config, jp)
             foot_velocity = ((data.geom_xpos[self.feet] - state.pipeline_state.geom_xpos[self.feet]) / self.dt
                              @ data.site_xmat[self.imu])
@@ -199,6 +208,8 @@ class Quadruped(Env):
                 "stance_slip": jp.mean((1 - swing) * (1 - jp.exp(-jp.sum(foot_velocity[:, :2] ** 2, axis=1) / 0.01))),
                 "contact_overload": jp.mean(jp.maximum(forces / self.force_scale - 2, 0) ** 2),
             })
+            if self.config.gait_task:
+                terms["contact_tracking"] = contact_tracking(forces, phase, state.info["command"][0], self.config, jp)
         metrics = {name: jp.nan_to_num(value * self.weights[name] * self.dt,
                                       nan=0., posinf=0., neginf=0.)
                    for name, value in terms.items()}

@@ -44,7 +44,11 @@ def main():
     parser.add_argument("--no-imu", action="store_true", help="hip position/velocity/torque and forward command only")
     parser.add_argument("--gait-speed-scale", type=float, default=1.0)
     parser.add_argument("--gait-max-frequency", type=float, default=2.0)
-    parser.add_argument("--gait-duty-factor", type=float, default=0.6)
+    parser.add_argument("--gait-duty-factor", type=float, help="stance fraction; default .75 for walk, .6 otherwise")
+    parser.add_argument("--gait", choices=("trot", "bound", "pace", "walk"),
+                        help="enable phase actor, contact tracking, and lateral/yaw penalties; requires --no-imu")
+    parser.add_argument("--gait-phase-offsets", type=float, nargs=4, help="cycle offsets in leg order 1-4")
+    parser.add_argument("--symmetric-actions", action="store_true", help="two commands shared across gait pairs")
     parser.add_argument("--domain-randomization", action="store_true", help="enable the complete mild randomization profile")
     parser.add_argument("--domain-seed", type=int, default=1)
     parser.add_argument("--domain-count", type=int, default=512)
@@ -71,7 +75,9 @@ def main():
                     line_search_iterations=args.line_search_iterations,
                     feet_only_contacts=args.feet_only, no_imu=args.no_imu,
                     gait_speed_scale=args.gait_speed_scale, gait_max_frequency=args.gait_max_frequency,
-                    gait_duty_factor=args.gait_duty_factor)
+                    gait_duty_factor=args.gait_duty_factor if args.gait_duty_factor is not None else (.75 if args.gait == "walk" else .6),
+                    gait_task=args.gait is not None, gait=args.gait or "trot",
+                    gait_phase_offsets=args.gait_phase_offsets, symmetric_actions=args.symmetric_actions)
     restore_params = None
     previous_steps = 0
     network = {**NETWORK, "value_hidden_layer_sizes": (args.critic_width,) * 3}
@@ -107,7 +113,7 @@ def main():
         (output / "pendulum.json").write_text(json.dumps(env.pendulum, indent=2) + "\n")
         print(f"Rigid-leg natural frequency: {env.natural_hz:.4f} Hz; domain randomization: {config.domain_randomization}.", flush=True)
     print(f"Actor {env.observation_size['actor']} / critic {env.observation_size['critic']} inputs; "
-          f"{config.substeps} physics substeps per action.", flush=True)
+          f"{env.action_size} actions; {config.substeps} physics substeps per action.", flush=True)
     start = time.monotonic()
 
     def progress(steps, metrics):

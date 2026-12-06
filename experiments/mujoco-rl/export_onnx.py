@@ -14,7 +14,8 @@ import onnx
 from onnx import TensorProto, helper, numpy_helper
 import onnxruntime as ort
 
-from model import action_targets, load_model
+from gait import ACTION_GROUPS, HIP_SIGNS, pendulum_parameters
+from model import action_targets, load_model, settled_data
 from policy import inference_policy, load_checkpoint
 
 
@@ -28,7 +29,7 @@ def export(checkpoint, output):
     model = load_model(config)
     normalizer, actor, _ = payload["params"]
     layers = actor["params"]
-    sizes = [config.observation_sizes["actor"], *payload["network"]["policy_hidden_layer_sizes"], 8]
+    sizes = [config.observation_sizes["actor"], *payload["network"]["policy_hidden_layer_sizes"], 2 * config.action_size]
     if set(layers) != {f"hidden_{i}" for i in range(len(sizes) - 1)}:
         raise ValueError("Unsupported actor parameter layout")
     nodes, constants = [], []
@@ -48,21 +49,27 @@ def export(checkpoint, output):
         kernel, bias = np.asarray(params["kernel"]), np.asarray(params["bias"])
         if kernel.shape != (sizes[i], sizes[i + 1]) or bias.shape != (sizes[i + 1],):
             raise ValueError(f"Unsupported layer shape: {i}")
-        # Deterministic inference only needs the four Gaussian means.
+        # Deterministic inference only needs the Gaussian means.
         final = i == len(sizes) - 2
         if final:
-            kernel, bias = kernel[:, :4], bias[:4]
+            kernel, bias = kernel[:, :config.action_size], bias[:config.action_size]
         dense = f"dense_{i}"
         nodes.append(helper.make_node("Gemm", [previous, constant(f"kernel_{i}", kernel),
                                                constant(f"bias_{i}", bias)], [dense]))
         previous = "action" if final else f"elu_{i}"
         nodes.append(helper.make_node("Tanh" if final else "Elu", [dense], [previous]))
-    nodes.append(helper.make_node("Mul", ["action", constant("action_scale", config.action_scale)], ["scaled"]))
+    mapped = "action"
+    if config.symmetric_actions:
+        nodes.append(helper.make_node("Gather", ["action", constant("groups", ACTION_GROUPS[config.gait], np.int64)], ["paired"], axis=1))
+        nodes.append(helper.make_node("Mul", ["paired", constant("hip_signs", HIP_SIGNS)], ["leg_action"]))
+        mapped = "leg_action"
+    nodes.append(helper.make_node("Mul", [mapped, constant("action_scale", config.action_scale)], ["scaled"]))
     nodes.append(helper.make_node("Max", ["scaled", constant("lower", model.actuator_ctrlrange[:, 0])], ["lower_bounded"]))
     nodes.append(helper.make_node("Min", ["lower_bounded", constant("upper", model.actuator_ctrlrange[:, 1])], ["hip_targets"]))
     graph = helper.make_graph(nodes, "quadruped_actor",
         [helper.make_tensor_value_info("observation", TensorProto.FLOAT, ["batch", sizes[0]])],
-        [helper.make_tensor_value_info(name, TensorProto.FLOAT, ["batch", 4]) for name in ("action", "hip_targets")],
+        [helper.make_tensor_value_info("action", TensorProto.FLOAT, ["batch", config.action_size]),
+         helper.make_tensor_value_info("hip_targets", TensorProto.FLOAT, ["batch", 4])],
         initializer=constants)
     exported = helper.make_model(graph, producer_name="HRC_Quad_RL", opset_imports=[helper.make_opsetid("", 17)])
     exported.ir_version = 10
@@ -70,6 +77,12 @@ def export(checkpoint, output):
                 "model_sha256": payload["model_sha256"], "no_imu": config.no_imu,
                 "frame_size": config.frame_size, "history": config.history, "history_order": "newest_first",
                 "control_dt": config.control_dt, "command_limits": config.command_limits,
+                "gait_task": config.gait_task, "gait": config.gait,
+                "gait_phase_offsets": config.phase_offsets, "gait_duty_factor": config.gait_duty_factor,
+                "gait_speed_scale": config.gait_speed_scale, "gait_max_frequency": config.gait_max_frequency,
+                "natural_hz": pendulum_parameters(model, settled_data(model))["natural_hz"] if config.no_imu else None,
+                "actor_clock_fields": ["sin(2*pi*phase)", "cos(2*pi*phase)"] if config.gait_task else [],
+                "action_size": config.action_size, "symmetric_actions": config.symmetric_actions,
                 "domain_randomization": config.domain_randomization,
                 "training_randomization": payload.get("randomization"),
                 "frame_fields": (["hip_position_rad[4]", "hip_velocity_rad_s[4]", "hip_torque_Nm[4]", "forward_command_m_s"]

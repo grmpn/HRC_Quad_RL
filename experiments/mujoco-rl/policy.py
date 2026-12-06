@@ -34,7 +34,7 @@ def save_checkpoint(path, params, config, steps, network=NETWORK):
     params = jax.device_get(params)
     if any(not np.isfinite(leaf).all() for leaf in jax.tree.leaves(params)):
         raise FloatingPointError("Refusing to save nonfinite policy parameters")
-    payload = {"format": 6, "config": asdict(config), "network": network,
+    payload = {"format": 7, "config": asdict(config), "network": network,
                "model_sha256": model_digest(config), "steps": steps, "params": params}
     if config.domain_randomization:
         from randomization import PROFILE
@@ -48,14 +48,15 @@ def load_checkpoint(path):
     """Read a trusted local checkpoint produced by this training script."""
     payload = pickle.loads(Path(path).read_bytes())
     architecture = payload["network"]
-    if payload["format"] not in (2, 3, 4, 5, 6) or set(architecture) != set(NETWORK) or any(
+    if payload["format"] not in (2, 3, 4, 5, 6, 7) or set(architecture) != set(NETWORK) or any(
         not sizes or any(not isinstance(size, int) or size < 1 for size in sizes)
         for sizes in architecture.values()
     ):
         raise ValueError("Checkpoint architecture does not match this implementation")
     new_keys = {"no_imu", "gait_speed_scale", "gait_max_frequency", "gait_duty_factor"}
     dr_keys = {"domain_randomization", "domain_seed", "domain_count"}
-    legacy_keys = set(asdict(Config())) - {"model_variant"}
+    gait_keys = {"gait_task", "gait", "gait_phase_offsets", "symmetric_actions"}
+    legacy_keys = set(asdict(Config())) - {"model_variant"} - gait_keys
     previous_keys = legacy_keys - new_keys - dr_keys - {"feet_only_contacts"}
     if payload["format"] == 2 and set(payload["config"]) == previous_keys:
         # Version 2 always used limb/body/self collisions; never reinterpret it.
@@ -66,6 +67,8 @@ def load_checkpoint(path):
         payload["config"] = {**payload["config"], **{key: asdict(Config())[key] for key in dr_keys}}
     if payload["format"] in (2, 3, 4, 5) and set(payload["config"]) == legacy_keys:
         payload["config"] = {**payload["config"], "model_variant": "legacy"}
+    if payload["format"] in (2, 3, 4, 5, 6) and set(payload["config"]) == legacy_keys | {"model_variant"}:
+        payload["config"] = {**payload["config"], **{key: asdict(Config())[key] for key in gait_keys}}
     if set(payload["config"]) != set(asdict(Config())):
         raise ValueError("Checkpoint configuration schema does not match this implementation")
     config = Config(**payload["config"])
@@ -100,7 +103,7 @@ def expand_critic(params, size):
 
 def inference_policy(payload, config):
     """Build an actor-only inference function; no critic inputs are required."""
-    net = network_factory(config.observation_sizes, 4,
+    net = network_factory(config.observation_sizes, config.action_size,
                           preprocess_observations_fn=running_statistics.normalize,
                           **payload["network"])
     return jax.jit(networks.make_inference_fn(net)(payload["params"], deterministic=True))

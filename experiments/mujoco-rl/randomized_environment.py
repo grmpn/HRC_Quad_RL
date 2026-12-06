@@ -7,6 +7,7 @@ from mujoco import mjx
 from mujoco.mjx._src import math
 
 from environment import Quadruped
+from gait import actor_observation
 from randomization import PROFILE, make_bank, motor_sample, noisy_sample, tilt_quaternion
 
 
@@ -58,7 +59,7 @@ class RandomizedQuadruped(Quadruped):
             jp.array([(info["next_push"] - info["ticks"]) * self.dt / 6,
                       info["push_remaining"] * self.dt / .1])))
         info.update(noise_rng=noise_rng, actor_history=history)
-        return state.replace(obs={"actor": jp.nan_to_num(history.reshape(-1)),
+        return state.replace(obs={"actor": jp.nan_to_num(actor_observation(history, info["gait_phase"], self.config, jp)),
                                   "critic": jp.concatenate((state.obs["critic"], privileged))}, info=info)
 
     def reset(self, rng):

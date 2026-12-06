@@ -18,11 +18,12 @@ class MotorPolicy:
         self.contract = json.loads(self.session.get_modelmeta().custom_metadata_map["contract"])
         if not self.contract["no_imu"] or self.contract["frame_size"] != 13:
             raise ValueError("MotorPolicy requires a no-IMU forward/backward actor")
-        self.history = None
+        self.reset()
 
     def reset(self):
         """Clear history; the next measurement fills every initial frame."""
         self.history = None
+        self.phase = 0.
 
     def __call__(self, position, velocity, torque, forward):
         """Consume one fresh sample at the checkpoint's control period."""
@@ -39,7 +40,16 @@ class MotorPolicy:
         else:
             self.history[1:] = self.history[:-1].copy()
             self.history[0] = frame
-        return self.session.run(["hip_targets"], {"observation": self.history.reshape(1, -1)})[0][0]
+        observation = self.history.reshape(-1)
+        if self.contract.get("gait_task", False):
+            observation = np.r_[observation, np.sin(2 * np.pi * self.phase), np.cos(2 * np.pi * self.phase)].astype(np.float32)
+        targets = self.session.run(["hip_targets"], {"observation": observation[None]})[0][0]
+        if self.contract.get("gait_task", False):
+            frequency = min(self.contract["natural_hz"] * (1 + self.contract["gait_speed_scale"]
+                            * abs(forward) / max(self.contract["command_limits"][0], 1e-6)),
+                            self.contract["gait_max_frequency"])
+            self.phase = (self.phase + frequency * self.contract["control_dt"]) % 1 if abs(forward) > .01 else 0.
+        return targets
 
 
 def main():

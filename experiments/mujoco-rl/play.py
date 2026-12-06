@@ -16,6 +16,7 @@ import jax
 import mujoco
 import numpy as np
 
+from gait import actor_observation, advance_phase, pendulum_parameters
 from model import action_targets, load_model, motor_frame, observation_frame, settled_data
 from policy import inference_policy, load_checkpoint
 
@@ -57,6 +58,8 @@ def main():
         parser.error(f"Command must be within trained ranges +/- {config.command_limits}")
     model = load_model(config)
     data = settled_data(model)
+    natural_hz = pendulum_parameters(model, data)["natural_hz"] if config.no_imu else 0.
+    phase = 0.
     randomization = None
     if args.randomized:
         if not config.no_imu:
@@ -84,7 +87,7 @@ def main():
 
     history = np.tile(frame(), (config.history, 1))
     # Compile before starting the wall clock or opening the window.
-    jax.block_until_ready(policy({"actor": history.reshape(-1)}, key))
+    jax.block_until_ready(policy({"actor": actor_observation(history, phase, config)}, key))
     events = SimpleQueue()
     paused = False
     close = False
@@ -127,6 +130,7 @@ def main():
                         mujoco.mj_resetData(model, data)
                         mujoco.mj_setState(model, data, initial_state, state_spec)
                     command[:], last_target[:] = args.command, 0
+                    phase = 0.
                     mujoco.mj_forward(model, data)
                     history[:] = frame()
                     initial_position = data.site_xpos[imu].copy()
@@ -140,7 +144,7 @@ def main():
             if not paused and not close:
                 # New keyboard commands enter the most recent frame immediately.
                 history[0, config.command_slice] = command[:1] if config.no_imu else command
-                action, _ = policy({"actor": history.reshape(-1)}, key)
+                action, _ = policy({"actor": actor_observation(history, phase, config)}, key)
                 last_target = np.asarray(action_targets(np.asarray(action), model, config), dtype=np.float32)
                 if randomization:
                     randomization.advance(last_target)
@@ -148,6 +152,8 @@ def main():
                     data.ctrl[:] = last_target
                     mujoco.mj_step(model, data, nstep=config.substeps)
                 ticks += 1
+                if config.no_imu:
+                    phase = advance_phase(phase, command[0], natural_hz, config)
                 mujoco.mj_forward(model, data)
                 if not np.isfinite(data.qpos).all() or any(w.number for w in data.warning):
                     raise RuntimeError(f"Unstable native simulation at {data.time:.3f} s")
