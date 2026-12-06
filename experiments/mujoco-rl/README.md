@@ -11,6 +11,17 @@ The [master experiment summary](EXPERIMENT_SUMMARY.md) reports average forward
 velocity, yaw rate, tracking error, and each foot's contact percentage per command.
 It updates automatically after every run; unfinished results remain pending.
 
+Generate a visual comparison from the saved final evaluations:
+
+```bash
+.venv/bin/python experiments/mujoco-rl/plot_gaits.py experiments/mujoco-rl/runs/gaits-20261206
+```
+
+This writes `comparison.png` and `comparison.svg` in the suite directory, with
+measured velocities, signed yaw averages, and per-foot contact/stance percentages
+at +0.15 m/s. Pending results stay blank and shortened trials carry a fall marker.
+The historical references use the legacy physical model.
+
 `--no-imu --gait {trot,bound,pace,walk}` selects the new forward/backward task.
 The actor receives five motor-feedback/command frames (65 values), followed by
 the current global phase sine and cosine: **67 inputs**. The nominal critic has
