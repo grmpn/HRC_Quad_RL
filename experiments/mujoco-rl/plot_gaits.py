@@ -99,6 +99,47 @@ def plot_comparison(suite):
         fig.savefig(suite / f"comparison.{suffix}", dpi=170)
     plt.close(fig)
 
+    fig, axes = plt.subplots(len(names), 1, figsize=(13, 1.7 * len(names) + 1.5),
+                             sharex=True, layout="constrained", squeeze=False)
+    cmap = plt.get_cmap("YlGnBu").copy()
+    cmap.set_bad("#f1f3f5")
+    for axis, (name, path) in zip(axes[:, 0], sources[:len(names)]):
+        fractions = np.full((4, 32), np.nan)
+        label = f"{name}\npending"
+        gait = None
+        if path.exists():
+            results = json.loads(path.read_text())["results"]
+            case = next(case for case in results.values()
+                        if len(case["commands"]) == 1 and np.isclose(case["commands"][0], .15))
+            gait = case["gait"]
+            fractions = 100 * np.asarray(gait["phase_bin_contact_fraction"], dtype=float).T
+            label = f"{name}\n{100*gait['whole_pattern_match']:.1f}% full match"
+            if case["fell"]:
+                label += "\nFELL"
+        image = axis.imshow(fractions, cmap=cmap, vmin=0, vmax=100, aspect="auto",
+                            extent=(0, 1, 3.5, -.5))
+        axis.set(yticks=range(4), yticklabels=["1 RR", "2 FR", "3 FL", "4 RL"], ylabel=label)
+        axis.tick_params(axis="y", length=0)
+        if gait is not None:
+            bins = fractions.shape[1]
+            centers = (np.arange(bins) + .5) / bins
+            desired = ((centers[None] + np.asarray(gait["phase_offsets"])[:, None]) % 1
+                       < gait["duty_factor"])
+            for foot in range(4):
+                indices = np.flatnonzero(desired[foot])
+                axis.hlines(np.full(len(indices), foot + .35), indices / bins,
+                            (indices + 1) / bins, color="#d62728", linewidth=2.5)
+    axes[-1, 0].set_xlabel("Global gait phase (cycles)")
+    fig.colorbar(image, ax=list(axes[:, 0]), shrink=.7, label="Actual contact fraction in phase bin (%)")
+    fig.suptitle("Contact timing at +0.15 m/s", fontsize=17)
+    fig.supxlabel("Red bars = desired stance, sampled at each bin center. "
+                  "Color = observed contact >1 N across 20 seconds.\n"
+                  "RR: rear right, FR: front right, FL: front left, RL: rear left. "
+                  "FELL indicates a shortened trial; gray indicates no observations.", fontsize=10)
+    for suffix in ("png", "svg"):
+        fig.savefig(suite / f"contact-phase.{suffix}", dpi=170)
+    plt.close(fig)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

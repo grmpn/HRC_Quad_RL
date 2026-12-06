@@ -21,6 +21,8 @@ This writes `comparison.png` and `comparison.svg` in the suite directory, with
 measured velocities, signed yaw averages, and per-foot contact/stance percentages
 at +0.15 m/s. Pending results stay blank and shortened trials carry a fall marker.
 The historical references use the legacy physical model.
+The accompanying `contact-phase.png`/`.svg` compares observed contact fractions
+through the gait cycle with the desired stance schedule, also at +0.15 m/s.
 
 `--no-imu --gait {trot,bound,pace,walk}` selects the new forward/backward task.
 The actor receives five motor-feedback/command frames (65 values), followed by
