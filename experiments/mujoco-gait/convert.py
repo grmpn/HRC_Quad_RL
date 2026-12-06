@@ -1,10 +1,11 @@
 """Import the full URDF with MuJoCo and add the passive knee springs.
 
-Run with the repository's .venv/bin/python. Regenerates quadruped.xml and the
-chassis OBJ; scene.xml and the source URDF/meshes are kept separately.
+Run with the repository's .venv/bin/python. The default hardware variant keeps
+the legacy XML intact; --variant legacy explicitly regenerates the old model.
 """
 
 from pathlib import Path
+import argparse
 import os
 import xml.etree.ElementTree as ET
 
@@ -24,6 +25,72 @@ SPRING_REST_LENGTH = SPRING_FREE_LENGTH - SPRING_PRELOAD / SPRING_RATE
 FOOT_CLEARANCE = 0.02  # m above the scene's z=0 floor
 HIP_KP = 30.0  # N*m/rad, starting gains from the single-leg experiment
 HIP_KV = 1.0  # N*m*s/rad
+ROBOT_MASS = 3.7  # kg, approximate 30% infill estimate excluding foot balls
+BALL_MASS = 0.2 / 4  # kg per solid polyurethane ball
+BALL_RADIUS = 1.75 * 0.0254 / 2  # m
+
+
+def seat_ball(spec, shin, center):
+    """Insert the ball along local +y until it first touches the CAD cup."""
+    import trimesh
+
+    geom = next(g for g in shin.geoms if g.type == mujoco.mjtGeom.mjGEOM_MESH)
+    mesh = trimesh.load_mesh(spec.mesh(geom.meshname).file)
+    rotation = np.empty(9)
+    mujoco.mju_quat2Mat(rotation, geom.quat)
+    triangles = mesh.triangles @ rotation.reshape(3, 3).T + geom.pos
+    # Only surfaces within one radius of the insertion axis can touch the ball.
+    lower, upper = triangles.min(axis=1), triangles.max(axis=1)
+    keep = np.all((lower[:, [0, 2]] <= center[[0, 2]] + BALL_RADIUS)
+                  & (upper[:, [0, 2]] >= center[[0, 2]] - BALL_RADIUS), axis=1)
+    triangles = triangles[keep]
+
+    def clearance(y):
+        points = np.tile([center[0], y, center[2]], (len(triangles), 1))
+        closest = trimesh.triangles.closest_point(triangles, points)
+        return np.linalg.norm(closest - points, axis=1).min() - BALL_RADIUS
+
+    outside, inside = lower[:, 1].min() - BALL_RADIUS, center[1]
+    if clearance(outside) < -1e-10 or clearance(inside) >= 0:
+        raise ValueError(f"Cannot bracket ball seating for {shin.name}")
+    for _ in range(50):
+        middle = (outside + inside) / 2
+        if clearance(middle) > 0:
+            outside = middle
+        else:
+            inside = middle
+    seated = center.copy()
+    seated[1] = outside
+    return seated
+
+
+def apply_hardware_estimate(spec):
+    """Scale link inertials and merge each seated solid ball into its shin."""
+    bodies = [b for b in spec.bodies if b.mass > 0]
+    scale = ROBOT_MASS / sum(b.mass for b in bodies)
+    for body in bodies:
+        body.mass *= scale
+        body.fullinertia *= scale
+    for leg in range(1, 5):
+        shin = spec.body(f"Leg_{leg}_Shin")
+        foot = spec.geom(f"Leg_{leg}_Shin_foot_collision")
+        old_center = foot.pos.copy()
+        center = seat_ball(spec, shin, old_center)
+        for suffix in ("collision", "visual"):
+            geom = spec.geom(f"Leg_{leg}_Shin_foot_{suffix}")
+            geom.pos = center
+            geom.size = [BALL_RADIUS, 0, 0]
+        # URDF fullinertia is expressed in the link frame at the original COM.
+        xx, yy, zz, xy, xz, yz = shin.fullinertia
+        inertia = np.array([[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]])
+        total = shin.mass + BALL_MASS
+        com = (shin.mass * shin.ipos + BALL_MASS * center) / total
+        for mass, offset in ((shin.mass, shin.ipos - com), (BALL_MASS, center - com)):
+            inertia += mass * (np.dot(offset, offset) * np.eye(3) - np.outer(offset, offset))
+        inertia += 0.4 * BALL_MASS * BALL_RADIUS**2 * np.eye(3)
+        shin.mass, shin.ipos = total, com
+        shin.fullinertia = inertia[0, 0], inertia[1, 1], inertia[2, 2], inertia[0, 1], inertia[0, 2], inertia[1, 2]
+        print(f"Leg {leg}: ball center {center}, lowered {(old_center[1] - center[1])*1000:.4f} mm")
 
 
 def convert_chassis_mesh(source):
@@ -104,6 +171,9 @@ def add_leg_dynamics(spec, leg):
 
 def main():
     """Generate a floating quadruped MJCF with portable mesh references."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--variant", choices=("hardware", "legacy"), default="hardware")
+    args = parser.parse_args()
     spec = import_urdf()
     spec.option.timestep = 0.0005
     spec.option.integrator = mujoco.mjtIntegrator.mjINT_IMPLICITFAST
@@ -111,6 +181,8 @@ def main():
     base.add_freejoint(name="root")
     for leg in range(1, 5):
         add_leg_dynamics(spec, leg)
+    if args.variant == "hardware":
+        apply_hardware_estimate(spec)
     # Keep collision geometry available in viewer group 3, without double visuals.
     for geom in spec.geoms:
         if geom.contype or geom.conaffinity:
@@ -137,12 +209,34 @@ def main():
             str(v) for v in spec.actuator(motor.get("name")).ctrlrange))
     for mesh in output.findall("asset/mesh"):
         mesh.set("file", os.path.relpath(mesh.get("file"), HERE))
+    if args.variant == "hardware":
+        # Retain measured geometry and combined mass properties beyond the XML
+        # writer's six significant figures.
+        compiled_model = spec.compile()
+        for body in output.iter("body"):
+            inertial = body.find("inertial")
+            if inertial is None:
+                continue
+            compiled = compiled_model.body(body.get("name"))
+            for name, value in (("mass", compiled.mass), ("pos", compiled.ipos),
+                                ("quat", compiled.iquat), ("diaginertia", compiled.inertia)):
+                inertial.set(name, " ".join(format(v, ".17g") for v in np.atleast_1d(value)))
+        for geom in output.findall(".//geom[@name]"):
+            if "_foot_" in geom.get("name"):
+                original = spec.geom(geom.get("name"))
+                geom.set("pos", " ".join(format(v, ".17g") for v in original.pos))
+                geom.set("size", format(BALL_RADIUS, ".17g"))
     ET.indent(output, space="  ")
-    target = HERE / "quadruped.xml"
+    target = HERE / ("quadruped-hardware.xml" if args.variant == "hardware" else "quadruped.xml")
     ET.ElementTree(output).write(target, encoding="unicode")
     with target.open("a") as stream:
         stream.write("\n")
-    scene = mujoco.MjModel.from_xml_path(str(HERE / "scene.xml"))
+    scene_path = HERE / "scene.xml"
+    if args.variant == "hardware":
+        scene_path = HERE / "scene-hardware.xml"
+        scene_path.write_text((HERE / "scene.xml").read_text().replace(
+            'file="quadruped.xml"', 'file="quadruped-hardware.xml"'))
+    scene = mujoco.MjModel.from_xml_path(str(scene_path))
     print(f"Wrote {target.relative_to(HERE.parents[1])}")
     print(f"Scene: {scene.nv} DOFs, {scene.nu} hip servos, {scene.ntendon} springs; "
           f"mass {scene.body_mass.sum():.6f} kg")

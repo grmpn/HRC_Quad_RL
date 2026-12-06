@@ -10,6 +10,11 @@ SCENE = Path(__file__).resolve().parents[1] / "mujoco-gait/scene.xml"
 FRAME_SIZE = 29
 
 
+def scene_path(config):
+    """Select the versioned scene without rewriting historical checkpoint inputs."""
+    return SCENE if config.model_variant == "legacy" else SCENE.with_name("scene-hardware.xml")
+
+
 @dataclass(frozen=True)
 class Config:
     """Fixed physics and task settings, saved with every policy."""
@@ -35,8 +40,11 @@ class Config:
     domain_randomization: bool = False
     domain_seed: int = 1
     domain_count: int = 512
+    model_variant: str = "hardware"
 
     def __post_init__(self):
+        if self.model_variant not in ("legacy", "hardware"):
+            raise ValueError("model_variant must be legacy or hardware")
         positive = (self.control_dt, self.simulation_dt, self.action_scale,
                     self.episode_seconds, self.command_seconds)
         if not all(np.isfinite(x) and x > 0 for x in positive):
@@ -106,7 +114,7 @@ def load_model(config):
     """Add a nose-aligned IMU to the existing MJCF without actuating the knees."""
     if not (SCENE.parent / "assets/base_link.obj").exists():
         raise FileNotFoundError("Run experiments/mujoco-gait/convert.py to generate the chassis mesh")
-    spec = mujoco.MjSpec.from_file(str(SCENE))
+    spec = mujoco.MjSpec.from_file(str(scene_path(config)))
     if config.feet_only_contacts:
         for geom in spec.geoms:
             if geom.name == "floor":

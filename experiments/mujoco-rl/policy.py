@@ -13,7 +13,7 @@ import jax
 from flax import linen
 import numpy as np
 
-from model import Config, SCENE
+from model import Config, scene_path
 
 NETWORK = {"policy_hidden_layer_sizes": (128, 128, 128),
            "value_hidden_layer_sizes": (256, 256, 256)}
@@ -21,9 +21,11 @@ network_factory = partial(networks.make_ppo_networks, **NETWORK, activation=line
                           policy_obs_key="actor", value_obs_key="critic")
 
 
-def model_digest():
+def model_digest(config):
     """Hash the source scene and robot XML definitions."""
-    return hashlib.sha256(SCENE.read_bytes() + SCENE.with_name("quadruped.xml").read_bytes()).hexdigest()
+    scene = scene_path(config)
+    robot = "quadruped.xml" if config.model_variant == "legacy" else "quadruped-hardware.xml"
+    return hashlib.sha256(scene.read_bytes() + scene.with_name(robot).read_bytes()).hexdigest()
 
 
 def save_checkpoint(path, params, config, steps, network=NETWORK):
@@ -32,8 +34,8 @@ def save_checkpoint(path, params, config, steps, network=NETWORK):
     params = jax.device_get(params)
     if any(not np.isfinite(leaf).all() for leaf in jax.tree.leaves(params)):
         raise FloatingPointError("Refusing to save nonfinite policy parameters")
-    payload = {"format": 5, "config": asdict(config), "network": network,
-               "model_sha256": model_digest(), "steps": steps, "params": params}
+    payload = {"format": 6, "config": asdict(config), "network": network,
+               "model_sha256": model_digest(config), "steps": steps, "params": params}
     if config.domain_randomization:
         from randomization import PROFILE
         payload["randomization"] = PROFILE
@@ -46,30 +48,34 @@ def load_checkpoint(path):
     """Read a trusted local checkpoint produced by this training script."""
     payload = pickle.loads(Path(path).read_bytes())
     architecture = payload["network"]
-    if payload["format"] not in (2, 3, 4, 5) or set(architecture) != set(NETWORK) or any(
+    if payload["format"] not in (2, 3, 4, 5, 6) or set(architecture) != set(NETWORK) or any(
         not sizes or any(not isinstance(size, int) or size < 1 for size in sizes)
         for sizes in architecture.values()
     ):
         raise ValueError("Checkpoint architecture does not match this implementation")
     new_keys = {"no_imu", "gait_speed_scale", "gait_max_frequency", "gait_duty_factor"}
     dr_keys = {"domain_randomization", "domain_seed", "domain_count"}
-    previous_keys = set(asdict(Config())) - new_keys - dr_keys - {"feet_only_contacts"}
+    legacy_keys = set(asdict(Config())) - {"model_variant"}
+    previous_keys = legacy_keys - new_keys - dr_keys - {"feet_only_contacts"}
     if payload["format"] == 2 and set(payload["config"]) == previous_keys:
         # Version 2 always used limb/body/self collisions; never reinterpret it.
         payload["config"] = {**payload["config"], "feet_only_contacts": False}
-    if payload["format"] in (2, 3) and set(payload["config"]) == set(asdict(Config())) - new_keys - dr_keys:
+    if payload["format"] in (2, 3) and set(payload["config"]) == legacy_keys - new_keys - dr_keys:
         payload["config"] = {**payload["config"], **{key: asdict(Config())[key] for key in new_keys}}
-    if payload["format"] in (2, 3, 4) and set(payload["config"]) == set(asdict(Config())) - dr_keys:
+    if payload["format"] in (2, 3, 4) and set(payload["config"]) == legacy_keys - dr_keys:
         payload["config"] = {**payload["config"], **{key: asdict(Config())[key] for key in dr_keys}}
+    if payload["format"] in (2, 3, 4, 5) and set(payload["config"]) == legacy_keys:
+        payload["config"] = {**payload["config"], "model_variant": "legacy"}
     if set(payload["config"]) != set(asdict(Config())):
         raise ValueError("Checkpoint configuration schema does not match this implementation")
-    if payload["model_sha256"] != model_digest():
+    config = Config(**payload["config"])
+    if payload["model_sha256"] != model_digest(config):
         raise ValueError("The MJCF changed since this policy was trained")
     if payload["config"]["domain_randomization"]:
         from randomization import PROFILE
         if payload.get("randomization") != PROFILE:
             raise ValueError("The randomization profile changed since this policy was trained")
-    return payload, Config(**payload["config"])
+    return payload, config
 
 
 def expand_critic(params, size):

@@ -1,9 +1,77 @@
 # Hip-only walking with MJX and Brax PPO
 
 This experiment trains four hip position targets on the tracked
-`../mujoco-gait/scene.xml`. Knees remain passive with their original spatial
-spring tendons. Masses, inertias, joint ranges, spring parameters, friction,
-servo gains (30/1), and 10 N m effort limits come from that model.
+`../mujoco-gait/scene-hardware.xml` by default. Knees remain passive with their
+original spatial spring tendons, servo gains are 30/1, and hip torque limits
+are ±10 N m. Historical checkpoints continue to use `scene.xml`.
+
+## Hardware mass and feet update: 2026-12-06
+
+The new `hardware` model uses **3.7 kg excluding balls + 0.2 kg for four balls =
+3.9 kg total**. This adopts the approximate 30% infill estimate, not measured
+component masses. Existing link masses and COM inertias are multiplied by
+`3.7 / 4.045104`, retaining their relative distribution and COM positions.
+Each 50 g ball is then merged into its shin with the new combined COM,
+solid-sphere inertia `2*m*r²/5`, and parallel-axis terms. The resulting base,
+individual thigh, and individual shin-plus-ball masses are 3.326530,
+0.047864, and 0.095504 kg, respectively.
+
+The balls have the confirmed **1.75 in / 44.45 mm diameter**. The converter
+inserts each ball upward along the shin's local +y axis until the sphere first
+touches the actual CAD cup triangles. Their centers move downward by
+12.456–12.469 mm from the old 40 mm-ball placement; small differences come from
+the exported mesh coordinates. Visuals and collision spheres use the same
+position and radius. Balls remain rigidly attached to the shins; polyurethane
+is represented as a solid mass, without a deformable material model.
+Friction (0.9 sliding) and contact compliance remain provisional inherited
+values. Springs, joint limits, armature, damping, and motor gains are unchanged.
+
+```bash
+# Reproduce the updated XML; leaves historical scene.xml/quadruped.xml intact:
+.venv/bin/python experiments/mujoco-gait/convert.py
+# Zero-target PD measurement, then interactive review:
+.venv/bin/python experiments/mujoco-rl/stand.py --view
+# Save a fresh report for the feet-only training configuration:
+.venv/bin/python experiments/mujoco-rl/stand.py --feet-only --output /tmp/standing.json
+```
+
+The viewer shows live signed hip torques. Drag to orbit, scroll to zoom,
+Space to pause, R to restart, and Esc to close. No trained policy is used.
+`stand.py` refuses to overwrite an existing report.
+
+The 20-second native MuJoCo test used zero position/velocity targets,
+`tau = clip(-30*q - 1*dq, -10, 10)` N m, passive knees, 2 ms physics,
+and a 20 mm initial foot clearance. Final-five-second means:
+
+| Leg | Location | Signed hip torque (N m) | Peak magnitude over 20 s (N m) | Vertical foot load (N) |
+| --- | --- | ---: | ---: | ---: |
+| 1 | Rear right | -0.535875 | 1.338320 | 10.574622 |
+| 2 | Front right | +0.418031 | 1.548034 | 8.553973 |
+| 3 | Front left | -0.418640 | 1.548101 | 8.564702 |
+| 4 | Rear left | -0.535345 | 1.338385 | 10.565703 |
+
+Signs follow the URDF joint axes; values are output-side hip actuator torques.
+All four feet stayed loaded throughout the measurement window. The robot
+settled within 1.024° of the zero hip targets, with 0.065° body tilt and no
+MuJoCo warnings. Maximum tilt over startup and standing was 0.228°. The
+feet-only collision model produced identical results; repeating at 0.5 ms
+changed the settled torque by less than 0.000001 N m. These are simulation
+results under the approximate mass distribution and existing spring model.
+
+Reports: [full collisions](standing/hardware-20261206.json),
+[feet-only](standing/hardware-feet-only-20261206.json),
+[0.5 ms](standing/hardware-dt0005-20261206.json).
+Exact ball/CAD tangency and combined shin inertia were checked independently;
+regeneration is byte-reproducible. A compiled ten-step CPU MJX smoke run was
+finite. No training was performed for this update.
+
+Fresh training uses `--model-variant hardware` by default; use
+`--model-variant legacy` to reproduce the old model. Checkpoint format 6 saves
+the model variant and hashes its scene/robot XML. Formats 2–5 explicitly load
+the legacy model, whose XML bytes are preserved. **`--resume` restores the
+checkpoint's model variant**, as it does the other physics settings. Resuming
+an old policy therefore still uses its original physics. All completed training
+results below refer to the legacy model.
 
 ## Fine-tuning with all domain randomizations
 

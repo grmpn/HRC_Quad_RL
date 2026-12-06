@@ -9,13 +9,25 @@ From the repository root:
 
 ```bash
 .venv/bin/python experiments/mujoco-gait/convert.py
-.venv/bin/python -m mujoco.viewer --mjcf=experiments/mujoco-gait/scene.xml
+.venv/bin/python experiments/mujoco-rl/stand.py --view
 ```
 
-Run conversion after cloning and after URDF changes. It regenerates
-`quadruped.xml` and the gitignored chassis OBJ in `assets/`; edit `convert.py`
-for reproducible model changes. Other meshes come directly from the ROS
-package. Python 3.12, MuJoCo 4.0.0, and NumPy are available in `.venv`.
+Default conversion generates `quadruped-hardware.xml`, `scene-hardware.xml`,
+and the gitignored chassis OBJ in `assets/`. It preserves `quadruped.xml` and
+`scene.xml` byte-for-byte for historical checkpoints. `--variant legacy`
+explicitly regenerates the historical model. Other meshes come from the shared
+CAD directory. The pinned environment includes Python 3.12, MuJoCo 4.0.0,
+NumPy, and trimesh (used for exact ball-to-cup mesh distance).
+
+The hardware model adopts 3.7 kg excluding balls, plus four solid 50 g balls
+of diameter 1.75 in (44.45 mm), for 3.9 kg total. Existing link masses/inertias
+are scaled proportionally before combining each ball with its shin. Balls are
+lowered approximately 12.46 mm to first contact with the CAD cups; their mass,
+COM contribution, and solid-sphere inertia are included explicitly. The inherited
+spring and contact settings are unchanged. See the [standing measurements and
+mass assumptions](../mujoco-rl/README.md#hardware-mass-and-feet-update-2026-12-06).
+
+The gait/jump scripts and historical results below still use `scene.xml`.
 
 ## Sinusoidal trot baseline
 

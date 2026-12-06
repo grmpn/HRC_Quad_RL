@@ -1,0 +1,96 @@
+{
+  "mass_kg": 3.9,
+  "seconds": 20.0,
+  "measurement_window_seconds": [
+    15.0,
+    20.0
+  ],
+  "simulation_dt": 0.002,
+  "controller": {
+    "target_rad": 0.0,
+    "kp_nm_per_rad": 30.0,
+    "kd_nm_s_per_rad": 1.0,
+    "torque_limit_nm": 10.0,
+    "knee_actuation": "passive"
+  },
+  "max_pd_formula_error_nm": 0.0,
+  "max_tilt_full_run_deg": 0.22791287654223213,
+  "max_abs_generalized_velocity_final_window": 7.228823587300252e-08,
+  "max_tilt_final_window_deg": 0.06459071051307672,
+  "mean_com_height_final_window_m": 0.26244668651630676,
+  "mujoco_warning_count": 0,
+  "legs": [
+    {
+      "leg": 1,
+      "location": "rear right",
+      "mean_torque_nm": -0.5358751868687197,
+      "std_torque_nm": 5.586143329620185e-09,
+      "min_torque_nm": -0.5358752055333619,
+      "max_torque_nm": -0.5358751690967596,
+      "peak_abs_torque_full_run_nm": 1.3383199132820849,
+      "mean_hip_angle_deg": 1.0234462184850543,
+      "mean_vertical_foot_load_n": 10.574621548459682,
+      "loaded_fraction_above_1n": 1.0
+    },
+    {
+      "leg": 2,
+      "location": "front right",
+      "mean_torque_nm": 0.41803056388091026,
+      "std_torque_nm": 3.5485931982507564e-09,
+      "min_torque_nm": 0.4180305491351675,
+      "max_torque_nm": 0.41803057809651445,
+      "peak_abs_torque_full_run_nm": 1.5480339501683806,
+      "mean_hip_angle_deg": -0.7983795672357733,
+      "mean_vertical_foot_load_n": 8.553972648358167,
+      "loaded_fraction_above_1n": 1.0
+    },
+    {
+      "leg": 3,
+      "location": "front left",
+      "mean_torque_nm": -0.4186399456137432,
+      "std_torque_nm": 3.5760340340352137e-09,
+      "min_torque_nm": -0.41863995995405806,
+      "max_torque_nm": -0.41863993081143824,
+      "peak_abs_torque_full_run_nm": 1.548100676202637,
+      "mean_hip_angle_deg": 0.7995434006157942,
+      "mean_vertical_foot_load_n": 8.564702481725577,
+      "loaded_fraction_above_1n": 1.0
+    },
+    {
+      "leg": 4,
+      "location": "rear left",
+      "mean_torque_nm": -0.5353447942904571,
+      "std_torque_nm": 5.568554686802385e-09,
+      "min_torque_nm": -0.5353448129012297,
+      "max_torque_nm": -0.5353447765858826,
+      "peak_abs_torque_full_run_nm": 1.3383845588101988,
+      "mean_hip_angle_deg": 1.0224332432776648,
+      "mean_vertical_foot_load_n": 10.565703321492014,
+      "loaded_fraction_above_1n": 1.0
+    }
+  ],
+  "config": {
+    "control_dt": 0.02,
+    "simulation_dt": 0.002,
+    "history": 5,
+    "action_scale": 0.5,
+    "episode_seconds": 10.0,
+    "command_seconds": 3.0,
+    "forward_limit": 0.3,
+    "lateral_limit": 0.1,
+    "yaw_limit": 0.5,
+    "stand_probability": 0.2,
+    "collision_hull_vertices": 16,
+    "solver_iterations": 8,
+    "line_search_iterations": 8,
+    "feet_only_contacts": true,
+    "no_imu": false,
+    "gait_speed_scale": 1.0,
+    "gait_max_frequency": 2.0,
+    "gait_duty_factor": 0.6,
+    "domain_randomization": false,
+    "domain_seed": 1,
+    "domain_count": 512,
+    "model_variant": "hardware"
+  }
+}

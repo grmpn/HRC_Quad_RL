@@ -6,3 +6,4 @@ jax==0.8.2
 flax==0.12.2
 optax==0.2.6
 orbax-checkpoint==0.11.30
+trimesh==5.2.1  # CAD cup seating in ../mujoco-gait/convert.py

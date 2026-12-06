@@ -38,6 +38,7 @@ def main():
     parser.add_argument("--lateral-limit", type=float, default=0.1)
     parser.add_argument("--yaw-limit", type=float, default=0.5)
     parser.add_argument("--simulation-dt", type=float, default=0.0005)
+    parser.add_argument("--model-variant", choices=("hardware", "legacy"), default="hardware")
     parser.add_argument("--collision-hull-vertices", type=int, default=16, help="0 keeps full collision hulls")
     parser.add_argument("--feet-only", action="store_true", help="only foot spheres collide with the floor")
     parser.add_argument("--no-imu", action="store_true", help="hip position/velocity/torque and forward command only")
@@ -61,7 +62,8 @@ def main():
         parser.error("batch-size * minibatches must be divisible by num-envs")
     if not 0 < args.learning_rate < float("inf"):
         parser.error("learning-rate must be finite and positive")
-    config = Config(forward_limit=args.forward_limit, lateral_limit=0. if args.no_imu else args.lateral_limit,
+    config = Config(model_variant=args.model_variant,
+                    forward_limit=args.forward_limit, lateral_limit=0. if args.no_imu else args.lateral_limit,
                     yaw_limit=0. if args.no_imu else args.yaw_limit, simulation_dt=args.simulation_dt,
                     episode_seconds=args.episode_seconds,
                     collision_hull_vertices=args.collision_hull_vertices,

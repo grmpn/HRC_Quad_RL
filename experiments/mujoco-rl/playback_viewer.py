@@ -58,12 +58,12 @@ class PlaybackViewer:
         height = glfw.get_window_size(window)[1]
         if height > 0 and glfw.get_mouse_button(window, glfw.MOUSE_BUTTON_LEFT) == glfw.PRESS:
             mujoco.mjv_moveCamera(self.model, mujoco.mjtMouse.mjMOUSE_ROTATE_V,
-                                 dx / height, dy / height, self.scene, self.cam)
+                                 dx / height, dy / height, self.cam)
 
     def _on_scroll(self, window, xoffset, yoffset):
         """Zoom the following camera with the scroll wheel."""
         mujoco.mjv_moveCamera(self.model, mujoco.mjtMouse.mjMOUSE_ZOOM,
-                             0, -0.05 * yoffset, self.scene, self.cam)
+                             0, -0.05 * yoffset, self.cam)
 
     def is_running(self):
         """Poll input on the rendering thread before the next policy step."""
