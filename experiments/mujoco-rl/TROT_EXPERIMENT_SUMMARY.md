@@ -1,6 +1,6 @@
 # Trot-4 duty-factor and randomization experiments
 
-Updated 2026-12-07 06:27 UTC; suite **running**.
+Updated 2026-12-07 06:53 UTC; suite **running**.
 
 Three fresh nominal policies use duty factors 0.55, 0.65, and 0.60, all with seed 1. The original duty-0.60 policy used seed 0. Each fresh run requests 15M transitions. The mild and aggressive DR branches independently warm-start the original 15,052,800-step trot-4 policy and each request 15M additional transitions, with seed/domain seed 1 and learning rate 1e-4. PPO rounds budgets to complete batches. Optimizers restart for fine-tuning.
 
@@ -16,8 +16,8 @@ Records: [suite.json](runs/trot-repeat-20261207/suite.json). Baseline: [original
 | --- | ---: | --- | --- | ---: | ---: | ---: |
 | trot-4-duty055 | 0.55 | nominal | complete | 15,052,800 | 15,052,800 | 27.54 |
 | trot-4-duty065 | 0.65 | nominal | complete | 15,052,800 | 15,052,800 | 27.69 |
-| trot-4-duty060 | 0.60 | nominal | training | pending | pending | pending |
-| trot-4-dr-mild | 0.60 | mild | pending | pending | pending | pending |
+| trot-4-duty060 | 0.60 | nominal | complete | 15,052,800 | 15,052,800 | 24.77 |
+| trot-4-dr-mild | 0.60 | mild | training | pending | pending | pending |
 | trot-4-dr-aggressive | 0.60 | aggressive | pending | pending | pending | pending |
 
 PPO timing includes compilation and GPU evaluation, excluding physical-model pool setup and native tests.
@@ -57,7 +57,7 @@ Every trial requests 20 seconds: stand, ±0.075, ±0.15, ±0.30 m/s, and stop/fo
 | original-trot-4 | 8/8 | 0.02622 | 0.01260 | 0.07840 | 54.82 | 68.84 | [JSON](runs/gaits-20261206/trot-4/native-eval.json) |
 | trot-4-duty055 | 8/8 | 0.02776 | 0.01092 | 0.07574 | 61.02 | 77.38 | [JSON](runs/trot-repeat-20261207/trot-4-duty055/native-eval.json) |
 | trot-4-duty065 | 8/8 | 0.03406 | 0.02434 | 0.11278 | 53.35 | 58.32 | [JSON](runs/trot-repeat-20261207/trot-4-duty065/native-eval.json) |
-| trot-4-duty060 | pending | — | — | — | — | — | — |
+| trot-4-duty060 | 8/8 | 0.02271 | 0.01144 | 0.06453 | 62.68 | 75.83 | [JSON](runs/trot-repeat-20261207/trot-4-duty060/native-eval.json) |
 | trot-4-dr-mild | pending | — | — | — | — | — | — |
 | trot-4-dr-aggressive | pending | — | — | — | — | — | — |
 
@@ -121,6 +121,48 @@ Foot order: 1 rear right, 2 front right, 3 front left, 4 rear left.
 | switch | -0.0009 | 0.0214 | -0.0001 | -0.0033 | 0.0635 | 82.3 | 81.9 | 85.8 | 80.7 | 82.8 | 20.00 s / completed |
 
 Foot order: 1 rear right, 2 front right, 3 front left, 4 rear left.
+
+### trot-4-duty060: nominal commands
+
+| Command | Avg vx | vx RMSE | Avg vy | Avg yaw | Yaw RMS | Foot 1 % | Foot 2 % | Foot 3 % | Foot 4 % | Pattern % | Duration / result |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| +0.000 | -0.0022 | 0.0188 | +0.0000 | +0.0009 | 0.0391 | 97.8 | 98.3 | 97.9 | 98.1 | 96.2 | 20.00 s / completed |
+| +0.075 | +0.0648 | 0.0223 | +0.0002 | -0.0064 | 0.0297 | 51.3 | 65.9 | 70.6 | 54.3 | 64.3 | 20.00 s / completed |
+| -0.075 | -0.0743 | 0.0186 | +0.0003 | -0.0178 | 0.0346 | 55.7 | 61.2 | 91.8 | 63.5 | 45.8 | 20.00 s / completed |
+| +0.150 | +0.1522 | 0.0206 | -0.0025 | +0.0039 | 0.0875 | 47.1 | 55.0 | 57.7 | 51.4 | 71.5 | 20.00 s / completed |
+| -0.150 | -0.1614 | 0.0251 | -0.0000 | -0.0173 | 0.0413 | 52.0 | 61.2 | 73.3 | 50.5 | 60.6 | 20.00 s / completed |
+| +0.300 | +0.3013 | 0.0189 | -0.0028 | +0.0096 | 0.1015 | 52.3 | 49.3 | 54.2 | 53.0 | 73.8 | 20.00 s / completed |
+| -0.300 | -0.3042 | 0.0307 | +0.0021 | -0.0137 | 0.0925 | 45.9 | 59.2 | 60.1 | 48.4 | 60.1 | 20.00 s / completed |
+| switch | -0.0059 | 0.0357 | -0.0006 | -0.0006 | 0.0957 | 78.2 | 79.5 | 84.2 | 76.7 | 78.8 | 20.00 s / completed |
+
+Foot order: 1 rear right, 2 front right, 3 front left, 4 rear left.
+
+## Findings
+
+The nominal repeat supports the original trot result. Duty 0.60 with seed 1
+survives all eight native trials and improves the moving-command averages over
+seed 0: forward RMSE 0.02622 → 0.02271 m/s, yaw RMS 0.07840 → 0.06453 rad/s,
+and whole-pattern match 54.82% → 62.68%. Learning was faster with seed 1:
+at 5M steps its moving RMSE was 0.06855 versus 0.13575 m/s, and at 10M it was
+0.03582 versus 0.06736. These two seeds support repeatability of the strong
+final trot performance, but do not establish a statistical success rate.
+
+Among the three fresh seed-1 runs, duty 0.60 has the lowest moving-command
+RMSE and yaw RMS and the highest mean contact-pattern match. Duty 0.55 is
+close in tracking and has slightly stronger worst-foot stance recall (77.38%
+versus 75.83%). Duty 0.65 is weaker on those aggregate metrics, although its
+mean speed at fast reverse is closer to the command than duty 0.55's.
+Contact-match targets differ with duty factor, so their percentages are not
+an identical classification task. All 24 final nominal trials survive.
+
+The new duty-0.60 policy has a stopping tradeoff: standing vx RMSE is 0.01882
+m/s versus 0.00234 for the original, and switching RMSE is 0.03566 versus
+0.02602. Duty 0.55 has standing/switching RMSE 0.00335/0.02011 m/s. Thus the
+new 0.60 run is strongest on steady moving commands, while 0.55 is the more
+balanced new nominal candidate when stopping matters. The original checkpoint
+remains the common starting point for both DR branches as specified.
+
+The randomized fine-tunes and paired robustness comparisons are still pending.
 
 ![comparison](runs/trot-repeat-20261207/comparison.png)
 
