@@ -35,6 +35,39 @@ PROFILE = {
     "coulomb_smoothing_rad_s": .1,
     "spring_randomization": False,
 }
+AGGRESSIVE_PROFILE = copy.deepcopy(PROFILE)
+AGGRESSIVE_PROFILE.update(
+    version=2,
+    noise_std={"position": .006, "velocity": .1, "torque": .2},
+    total_delay_seconds=[0., .016],
+    initial_hip_offset_rad=.04,
+    initial_roll_pitch_rad=float(np.deg2rad(3)),
+    push_force_N=[2., 5.],
+)
+for _name, _low, _high in (
+    ("mass", [.8] + [.9] * 8, [1.2] + [1.1] * 8),
+    ("com", [-.01, -.01, -.005], [.01, .01, .005]),
+    ("friction", [.3], [1.5]),
+    ("kp", [.8] * 4, [1.2] * 4),
+    ("kd", [.8] * 4, [1.2] * 4),
+    ("strength", [.8] * 4, [1.] * 4),
+    ("damping", [.6] * 8, [1.4] * 8),
+    ("armature", [.8] * 4, [1.2] * 4),
+    ("coulomb", [.005, .001] * 4, [.08, .02] * 4),
+    ("contact", [.6, .8], [1.4, 1.2]),
+    ("slope", [-float(np.deg2rad(3))] * 2, [float(np.deg2rad(3))] * 2),
+    ("position_bias", [-float(np.deg2rad(3))] * 4, [float(np.deg2rad(3))] * 4),
+    ("torque_bias", [-.4] * 4, [.4] * 4),
+    ("torque_scale", [.9] * 4, [1.1] * 4),
+):
+    AGGRESSIVE_PROFILE["uniform_parameters"][_name] = {"low": _low, "high": _high}
+
+
+def get_profile(name="mild"):
+    """Return independent, versioned ranges without changing historical profiles."""
+    return copy.deepcopy({"mild": PROFILE, "aggressive": AGGRESSIVE_PROFILE}[name])
+
+
 MODEL_FIELDS = (
     "body_mass", "body_inertia", "body_ipos", "body_subtreemass", "body_invweight0",
     "dof_invweight0", "dof_M0", "tendon_invweight0", "actuator_acc0", "dof_armature",
@@ -43,10 +76,11 @@ MODEL_FIELDS = (
 )
 
 
-def sample_domain(rng):
+def sample_domain(rng, profile=PROFILE):
     """Draw one domain and its 61 normalized privileged parameters."""
     params, vector = {}, []
-    for name, low, high in PARAMETERS:
+    for name, bounds in profile["uniform_parameters"].items():
+        low, high = bounds["low"], bounds["high"]
         low, high = np.array(low), np.array(high)
         value = rng.uniform(low, high)
         params[name] = value
@@ -94,20 +128,21 @@ def motor_sample(model, data, xp=np):
     return xp.concatenate((q, dq, torque))
 
 
-def noisy_sample(sample, params, noise, xp=np):
+def noisy_sample(sample, params, noise, xp=np, profile=PROFILE):
     """Apply fixed calibration and fresh Gaussian noise to one motor sample."""
     measured = xp.concatenate((sample[:4] + params["position_bias"], sample[4:8],
                                sample[8:] * params["torque_scale"] + params["torque_bias"]))
-    scale = xp.asarray([.003] * 4 + [.05] * 4 + [.1] * 4)
+    std = profile["noise_std"]
+    scale = xp.asarray([std["position"]] * 4 + [std["velocity"]] * 4 + [std["torque"]] * 4)
     return measured + scale * noise
 
 
-def native_settled(model, params):
+def native_settled(model, params, profile=PROFILE):
     """Settle one physical domain including drivetrain friction."""
     data = mujoco.MjData(model)
     mujoco.mj_resetDataKeyframe(model, data, model.key("stand").id)
     for _ in range(round(1 / model.opt.timestep)):
-        data.qfrc_applied[6:] = -params["coulomb"] * np.tanh(data.qvel[6:] / .1)
+        data.qfrc_applied[6:] = -params["coulomb"] * np.tanh(data.qvel[6:] / profile["coulomb_smoothing_rad_s"])
         mujoco.mj_step(model, data)
     data.time = 0
     mujoco.mj_forward(model, data)
@@ -116,16 +151,16 @@ def native_settled(model, params):
     return data
 
 
-def make_bank(nominal, count, seed):
+def make_bank(nominal, count, seed, profile=PROFILE):
     """Build a finite pool of consistent models, sampled afresh at every reset."""
     rng = np.random.default_rng(seed)
     fields = {name: [] for name in MODEL_FIELDS}
     parameters = {name: [] for name, _, _ in PARAMETERS}
     poses, vectors = [], []
     for _ in range(count):
-        params, vector = sample_domain(rng)
+        params, vector = sample_domain(rng, profile)
         model = apply_domain(nominal, params)
-        data = native_settled(model, params)
+        data = native_settled(model, params, profile)
         for name in MODEL_FIELDS:
             fields[name].append(getattr(model, name).copy())
         for name in parameters:
@@ -142,13 +177,15 @@ class NativeRandomization:
 
     def __init__(self, nominal, config, seed):
         self.config, self.seed = config, seed
+        self.profile = profile = get_profile(config.domain_profile)
         self.rng = np.random.default_rng(seed)
-        self.params, _ = sample_domain(self.rng)
+        self.params, _ = sample_domain(self.rng, profile)
         self.model = apply_domain(nominal, self.params)
-        self.data = native_settled(self.model, self.params)
+        self.data = native_settled(self.model, self.params, profile)
         self.imu, self.floor = self.model.site("imu").id, self.model.geom("floor").id
         feet = [self.model.geom(f"Leg_{leg}_Shin_foot_collision").id for leg in range(1, 5)]
-        rotation = tilt_quaternion(self.rng.uniform(-np.pi / 90, np.pi / 90, 2))
+        tilt = profile["initial_roll_pitch_rad"]
+        rotation = tilt_quaternion(self.rng.uniform(-tilt, tilt, 2))
         matrix = np.zeros(9)
         mujoco.mju_quat2Mat(matrix, rotation)
         pivot = self.data.xipos[1].copy()
@@ -156,7 +193,8 @@ class NativeRandomization:
         quaternion = np.zeros(4)
         mujoco.mju_mulQuat(quaternion, rotation, self.data.qpos[3:7].copy())
         self.data.qpos[3:7] = quaternion
-        self.data.qpos[7::2] += self.rng.uniform(-.02, .02, 4)
+        offset = profile["initial_hip_offset_rad"]
+        self.data.qpos[7::2] += self.rng.uniform(-offset, offset, 4)
         self.data.qvel[:] = 0
         mujoco.mj_kinematics(self.model, self.data)
         normal = self.data.geom_xmat[self.floor].reshape(3, 3)[:, 2]
@@ -164,10 +202,14 @@ class NativeRandomization:
                      - self.model.geom_size[feet, 0])
         self.data.qpos[:3] += normal * max(-clearance.min(), 0.)
         mujoco.mj_forward(self.model, self.data)
-        total = self.rng.integers(0, int(np.floor(.01 / config.simulation_dt + 1e-6)) + 1)
+        max_delay = int(np.floor(profile["total_delay_seconds"][1] / config.simulation_dt + 1e-6))
+        if max_delay >= config.substeps:
+            raise ValueError("The maximum total delay must be shorter than a control interval")
+        total = self.rng.integers(0, max_delay + 1)
         self.action_delay = int(self.rng.integers(0, total + 1))
         self.observation_delay = int(total - self.action_delay)
-        self.first_push = int(self.rng.integers(round(3 / config.control_dt), round(6 / config.control_dt) + 1))
+        self.push_interval = [round(t / config.control_dt) for t in profile["push_interval_seconds"]]
+        self.first_push = int(self.rng.integers(self.push_interval[0], self.push_interval[1] + 1))
         self.initial_rng_state = copy.deepcopy(self.rng.bit_generator.state)
         self.state_spec = mujoco.mjtState.mjSTATE_INTEGRATION
         self.initial_state = np.empty(mujoco.mj_stateSize(self.model, self.state_spec))
@@ -187,22 +229,23 @@ class NativeRandomization:
         self.push_force = np.zeros(3)
 
     def frame(self, command):
-        measured = noisy_sample(self.sample, self.params, self.rng.normal(size=12))
+        measured = noisy_sample(self.sample, self.params, self.rng.normal(size=12), profile=self.profile)
         return np.r_[measured, command[0]].astype(np.float32)
 
     def advance(self, targets):
         if self.ticks >= self.next_push:
             angle = self.rng.uniform(-np.pi, np.pi)
-            self.push_force = self.rng.uniform(1., 3.) * np.array([np.cos(angle), np.sin(angle), 0.])
-            self.push_remaining = round(.1 / self.config.control_dt)
+            self.push_force = self.rng.uniform(*self.profile["push_force_N"]) * np.array([np.cos(angle), np.sin(angle), 0.])
+            self.push_remaining = round(self.profile["push_duration_seconds"] / self.config.control_dt)
             self.next_push = self.ticks + int(self.rng.integers(
-                round(3 / self.config.control_dt), round(6 / self.config.control_dt) + 1))
+                self.push_interval[0], self.push_interval[1] + 1))
         self.data.xfrc_applied[:] = 0
         if self.push_remaining > 0:
             self.data.xfrc_applied[1, :3] = self.push_force
         for i in range(self.config.substeps):
             self.data.ctrl[:] = self.last_target if i < self.action_delay else targets
-            self.data.qfrc_applied[6:] = -self.params["coulomb"] * np.tanh(self.data.qvel[6:] / .1)
+            self.data.qfrc_applied[6:] = -self.params["coulomb"] * np.tanh(
+                self.data.qvel[6:] / self.profile["coulomb_smoothing_rad_s"])
             mujoco.mj_step(self.model, self.data)
             if i == self.config.substeps - 1 - self.observation_delay:
                 self.sample = motor_sample(self.model, self.data)
@@ -216,6 +259,7 @@ class NativeRandomization:
         return float((self.data.site_xpos[self.imu] - self.data.geom_xpos[self.floor]) @ normal)
 
     def description(self):
-        return {"seed": self.seed, "parameters": {k: v.tolist() for k, v in self.params.items()},
+        return {"seed": self.seed, "profile": self.config.domain_profile,
+                "parameters": {k: v.tolist() for k, v in self.params.items()},
                 "action_delay_seconds": self.action_delay * self.config.simulation_dt,
                 "observation_delay_seconds": self.observation_delay * self.config.simulation_dt}

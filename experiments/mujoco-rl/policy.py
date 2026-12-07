@@ -34,11 +34,11 @@ def save_checkpoint(path, params, config, steps, network=NETWORK):
     params = jax.device_get(params)
     if any(not np.isfinite(leaf).all() for leaf in jax.tree.leaves(params)):
         raise FloatingPointError("Refusing to save nonfinite policy parameters")
-    payload = {"format": 7, "config": asdict(config), "network": network,
+    payload = {"format": 8, "config": asdict(config), "network": network,
                "model_sha256": model_digest(config), "steps": steps, "params": params}
     if config.domain_randomization:
-        from randomization import PROFILE
-        payload["randomization"] = PROFILE
+        from randomization import get_profile
+        payload["randomization"] = get_profile(config.domain_profile)
     temporary = path.with_suffix(".tmp")
     temporary.write_bytes(pickle.dumps(payload))
     temporary.replace(path)
@@ -48,7 +48,7 @@ def load_checkpoint(path):
     """Read a trusted local checkpoint produced by this training script."""
     payload = pickle.loads(Path(path).read_bytes())
     architecture = payload["network"]
-    if payload["format"] not in (2, 3, 4, 5, 6, 7) or set(architecture) != set(NETWORK) or any(
+    if payload["format"] not in (2, 3, 4, 5, 6, 7, 8) or set(architecture) != set(NETWORK) or any(
         not sizes or any(not isinstance(size, int) or size < 1 for size in sizes)
         for sizes in architecture.values()
     ):
@@ -56,7 +56,7 @@ def load_checkpoint(path):
     new_keys = {"no_imu", "gait_speed_scale", "gait_max_frequency", "gait_duty_factor"}
     dr_keys = {"domain_randomization", "domain_seed", "domain_count"}
     gait_keys = {"gait_task", "gait", "gait_phase_offsets", "symmetric_actions"}
-    legacy_keys = set(asdict(Config())) - {"model_variant"} - gait_keys
+    legacy_keys = set(asdict(Config())) - {"model_variant", "domain_profile"} - gait_keys
     previous_keys = legacy_keys - new_keys - dr_keys - {"feet_only_contacts"}
     if payload["format"] == 2 and set(payload["config"]) == previous_keys:
         # Version 2 always used limb/body/self collisions; never reinterpret it.
@@ -69,14 +69,16 @@ def load_checkpoint(path):
         payload["config"] = {**payload["config"], "model_variant": "legacy"}
     if payload["format"] in (2, 3, 4, 5, 6) and set(payload["config"]) == legacy_keys | {"model_variant"}:
         payload["config"] = {**payload["config"], **{key: asdict(Config())[key] for key in gait_keys}}
+    if payload["format"] in (2, 3, 4, 5, 6, 7) and set(payload["config"]) == set(asdict(Config())) - {"domain_profile"}:
+        payload["config"] = {**payload["config"], "domain_profile": "mild"}
     if set(payload["config"]) != set(asdict(Config())):
         raise ValueError("Checkpoint configuration schema does not match this implementation")
     config = Config(**payload["config"])
     if payload["model_sha256"] != model_digest(config):
         raise ValueError("The MJCF changed since this policy was trained")
     if payload["config"]["domain_randomization"]:
-        from randomization import PROFILE
-        if payload.get("randomization") != PROFILE:
+        from randomization import get_profile
+        if payload.get("randomization") != get_profile(config.domain_profile):
             raise ValueError("The randomization profile changed since this policy was trained")
     return payload, config
 

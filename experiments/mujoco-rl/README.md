@@ -121,6 +121,41 @@ including the clock, or use `MotorPolicy`, which maintains the clock internally
 and resets it with sensor history. Two-action ONNX models expose a two-value
 `action` output and a four-value `hip_targets` output.
 
+## Trot duty-factor and randomization repeat: 2026-12-07
+
+The separate [trot experiment summary](TROT_EXPERIMENT_SUMMARY.md) tracks three
+fresh four-action trot runs (duty .55, .65, .60; seed 1; 15M steps each), followed
+by independent mild/aggressive DR branches from the original seed-0 trot-4
+checkpoint (15M additional steps each). The old gait summary remains unchanged.
+
+```bash
+# Requires a new, nonexistent output directory:
+.venv/bin/python experiments/mujoco-rl/run_trot.py \
+  --output experiments/mujoco-rl/runs/trot-repeat-20261207
+```
+
+`--domain-profile mild` retains every previous distribution. `aggressive` expands
+sliding friction to 0.3–1.5, per-hip encoder zero offsets to ±3°, total additional
+latency to 16 ms, and the mass, COM, gain, damping, sensing, pose, and disturbance
+ranges documented in the separate summary. Zero offsets affect both observations
+and servo error and stay fixed within an episode. Springs and joint limits are
+unchanged. Profiles use the same 61 privileged physical/calibration parameters.
+
+Checkpoint format 8 saves the selected profile and validates its full ranges;
+formats 2–7 retain the historical mild profile. Randomized playback defaults to
+the checkpoint profile. To compare any motor-only policy under the same conditions:
+
+```bash
+.venv/bin/python experiments/mujoco-rl/evaluate.py PATH/latest.pkl \
+  --randomized --domain-profile aggressive --seeds 16 --seed-start 20001 \
+  --seconds 20 --output NEW-EVALUATION.json
+```
+
+Both DR policies and the original reference are tested on both profiles with
+identical held-out seeds, plus nominal ONNX parity tests for every new policy.
+The summary distinguishes survival and tracking, includes comparisons restricted
+to trials both policies completed, and reports contact timing separately.
+
 ## Hardware mass and feet update: 2026-12-06
 
 The new `hardware` model uses **3.7 kg excluding balls + 0.2 kg for four balls =

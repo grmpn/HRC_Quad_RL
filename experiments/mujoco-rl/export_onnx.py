@@ -84,6 +84,7 @@ def export(checkpoint, output):
                 "actor_clock_fields": ["sin(2*pi*phase)", "cos(2*pi*phase)"] if config.gait_task else [],
                 "action_size": config.action_size, "symmetric_actions": config.symmetric_actions,
                 "domain_randomization": config.domain_randomization,
+                "domain_profile": config.domain_profile,
                 "training_randomization": payload.get("randomization"),
                 "frame_fields": (["hip_position_rad[4]", "hip_velocity_rad_s[4]", "hip_torque_Nm[4]", "forward_command_m_s"]
                                  if config.no_imu else ["joint_position[8]", "joint_velocity[8]", "gyro[3]", "accelerometer[3]", "command[3]", "last_target[4]"]),

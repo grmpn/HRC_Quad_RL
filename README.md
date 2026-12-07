@@ -3,6 +3,9 @@
 [Master experiment summary](experiments/mujoco-rl/EXPERIMENT_SUMMARY.md): velocity
 tracking, yaw averages, and per-foot contact percentages for the gait experiments.
 
+[Trot repeat and randomization summary](experiments/mujoco-rl/TROT_EXPERIMENT_SUMMARY.md):
+new duty-factor runs and mild/aggressive randomization comparisons.
+
 ## Environment setup
 
 ```bash

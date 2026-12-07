@@ -1,6 +1,7 @@
 """Run a trained PPO actor in a keyboard-controlled native MuJoCo window."""
 
 import argparse
+from dataclasses import replace
 from contextlib import nullcontext
 import json
 import os
@@ -45,8 +46,12 @@ def main():
     parser.add_argument("--command", type=float, nargs=3, default=(0, 0, 0), metavar=("VX", "VY", "YAW"))
     parser.add_argument("--speed", type=float, default=1.)
     parser.add_argument("--randomized", action="store_true", help="apply the complete training randomization profile")
+    parser.add_argument("--domain-profile", choices=("mild", "aggressive"),
+                        help="override the checkpoint profile for randomized playback")
     parser.add_argument("--domain-seed", type=int, default=20001)
     args = parser.parse_args()
+    if args.domain_profile and not args.randomized:
+        parser.error("--domain-profile requires --randomized")
     if not np.isfinite(args.speed) or args.speed <= 0:
         parser.error("--speed must be finite and positive")
     if args.duration is not None and (not np.isfinite(args.duration) or args.duration <= 0):
@@ -54,6 +59,8 @@ def main():
     if args.headless and args.duration is None:
         args.duration = 10.
     payload, config = load_checkpoint(args.checkpoint)
+    if args.domain_profile:
+        config = replace(config, domain_profile=args.domain_profile)
     if not np.isfinite(args.command).all() or np.any(np.abs(args.command) > config.command_limits):
         parser.error(f"Command must be within trained ranges +/- {config.command_limits}")
     model = load_model(config)
@@ -118,6 +125,8 @@ def main():
                 elif event in (ord("R"), ord("L")):
                     if event == ord("L"):
                         updated, updated_config = load_checkpoint(args.checkpoint)
+                        if args.domain_profile:
+                            updated_config = replace(updated_config, domain_profile=args.domain_profile)
                         if updated_config != config:
                             print("Checkpoint configuration changed; reopen the viewer to load it.", flush=True)
                             continue

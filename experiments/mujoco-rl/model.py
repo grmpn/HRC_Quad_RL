@@ -42,6 +42,7 @@ class Config:
     domain_randomization: bool = False
     domain_seed: int = 1
     domain_count: int = 512
+    domain_profile: str = "mild"
     model_variant: str = "hardware"
     gait_task: bool = False
     gait: str = "trot"
@@ -100,6 +101,8 @@ class Config:
             raise ValueError("Domain randomization requires the motor-only feet-only task")
         if self.domain_count < 1 or self.domain_count != int(self.domain_count):
             raise ValueError("domain_count must be a positive integer")
+        if self.domain_profile not in ("mild", "aggressive"):
+            raise ValueError("domain_profile must be mild or aggressive")
 
     @property
     def frame_size(self):

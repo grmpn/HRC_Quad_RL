@@ -1,6 +1,7 @@
 """Evaluate motor-only policies in native MuJoCo, optionally checking ONNX parity."""
 
 import argparse
+from dataclasses import replace
 import json
 import os
 from pathlib import Path
@@ -138,9 +139,13 @@ def main():
     parser.add_argument("--seconds", type=float, default=20.)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--randomized", action="store_true", help="apply the full randomization profile in native MuJoCo")
+    parser.add_argument("--domain-profile", choices=("mild", "aggressive"),
+                        help="override the checkpoint profile for paired randomized tests")
     parser.add_argument("--seeds", type=int, default=16)
     parser.add_argument("--seed-start", type=int, default=20001)
     args = parser.parse_args()
+    if args.domain_profile and not args.randomized:
+        parser.error("--domain-profile requires --randomized")
     if args.output.exists():
         parser.error("Output already exists")
     if not np.isfinite(args.seconds) or args.seconds < 1:
@@ -148,6 +153,8 @@ def main():
     if args.seeds < 1:
         parser.error("--seeds must be positive")
     payload, config = load_checkpoint(args.checkpoint)
+    if args.domain_profile:
+        config = replace(config, domain_profile=args.domain_profile)
     if not config.no_imu:
         parser.error("This evaluator requires a motor-only checkpoint")
     model = load_model(config)
@@ -166,7 +173,9 @@ def main():
             results[label] = rollout(model, config, policy, commands, args.seconds, runtime, seed)
             print(json.dumps({"case": label, **results[label]}), flush=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps({"training_steps": payload["steps"], "results": results}, indent=2) + "\n")
+    args.output.write_text(json.dumps({"training_steps": payload["steps"],
+        "evaluation_profile": config.domain_profile if args.randomized else "nominal",
+        "results": results}, indent=2) + "\n")
 
 
 if __name__ == "__main__":

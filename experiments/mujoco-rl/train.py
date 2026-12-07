@@ -49,7 +49,9 @@ def main():
                         help="enable phase actor, contact tracking, and lateral/yaw penalties; requires --no-imu")
     parser.add_argument("--gait-phase-offsets", type=float, nargs=4, help="cycle offsets in leg order 1-4")
     parser.add_argument("--symmetric-actions", action="store_true", help="two commands shared across gait pairs")
-    parser.add_argument("--domain-randomization", action="store_true", help="enable the complete mild randomization profile")
+    parser.add_argument("--domain-randomization", action="store_true", help="enable domain randomization")
+    parser.add_argument("--domain-profile", choices=("mild", "aggressive"),
+                        help="randomization ranges; defaults to mild, or the resumed profile")
     parser.add_argument("--domain-seed", type=int, default=1)
     parser.add_argument("--domain-count", type=int, default=512)
     parser.add_argument("--solver-iterations", type=int, default=8)
@@ -59,6 +61,8 @@ def main():
     parser.add_argument("--resume", type=Path, help="warm start networks/normalizer; optimizer is restarted")
     parser.add_argument("--skip-eval", action="store_true", help="save at eval intervals without evaluation rollouts")
     args = parser.parse_args()
+    if args.domain_profile and not args.domain_randomization:
+        parser.error("--domain-profile requires --domain-randomization")
     for key in ("steps", "num_envs", "batch_size", "minibatches", "unroll_length", "evals", "eval_envs", "critic_width"):
         if getattr(args, key) < 1:
             parser.error(f"{key} must be positive")
@@ -88,7 +92,8 @@ def main():
         print("Warm start: using the checkpoint's task, physics, and networks; optimizer restarts.", flush=True)
     if args.domain_randomization:
         config = replace(config, domain_randomization=True, domain_seed=args.domain_seed,
-                         domain_count=args.domain_count)
+                         domain_count=args.domain_count,
+                         domain_profile=args.domain_profile or config.domain_profile)
         if restore_params is not None:
             restore_params = expand_critic(restore_params, config.observation_sizes["critic"])
     output = args.output or Path(__file__).parent / "runs" / datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -99,9 +104,9 @@ def main():
     print(f"Devices: {jax.devices()}\nRun: {output.resolve()}", flush=True)
     eval_env = None
     if config.domain_randomization:
-        from randomization import PROFILE
+        from randomization import get_profile
         from randomized_environment import RandomizedQuadruped
-        (output / "randomization.json").write_text(json.dumps(PROFILE, indent=2) + "\n")
+        (output / "randomization.json").write_text(json.dumps(get_profile(config.domain_profile), indent=2) + "\n")
         print(f"Preparing {config.domain_count} physical domains and 64 held-out evaluation domains...", flush=True)
         env = RandomizedQuadruped(config)
         eval_env = RandomizedQuadruped(replace(config, domain_seed=config.domain_seed + 10000, domain_count=64))
