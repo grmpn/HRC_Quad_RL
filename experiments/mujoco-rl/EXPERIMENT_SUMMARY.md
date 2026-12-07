@@ -1,6 +1,6 @@
 # Master locomotion experiment summary
 
-Updated 2026-12-07 01:55 UTC.
+Updated 2026-12-07 02:26 UTC.
 
 The current comparison trains seven fresh policies on the 3.9 kg hardware model, with no domain randomization and 15 million requested transitions per policy. Each uses the phase-aware actor, forward tracking, lateral/yaw penalties, and explicit stance/swing contact reward. PPO rounds the budget to full batches.
 
@@ -18,9 +18,74 @@ Foot order: **1 rear right, 2 front right, 3 front left, 4 rear left**. Contact 
 | walk-4 | 4 | complete | 15,052,800 | 8/8 |
 | trot-2 | 2 | complete | 15,052,800 | 8/8 |
 | bound-2 | 2 | complete | 15,052,800 | 8/8 |
-| pace-2 | 2 | training | — | pending |
+| pace-2 | 2 | complete | 15,052,800 | 8/8 |
 
 Suite records: [suite.json](runs/gaits-20261206/suite.json). Results below appear only after native evaluation completes.
+
+Launch source commit: `0d5af3bb5ad5f360a31d65696f0479fe21d55259`. The source hashes in suite.json identify the exact files used for training.
+
+Checkpoint, configuration, numerical, and provenance checks: [validation.json](runs/gaits-20261206/validation.json).
+
+## Comparison across moving commands
+
+Each average below weights the six fixed moving commands equally: ±0.075, ±0.15, and ±0.30 m/s. Standing and switching are excluded. Mean absolute average yaw takes the absolute value of each trial's signed mean before averaging, so opposite turning biases do not cancel. Mean yaw RMS also captures oscillation. Minimum stance recall is the worst foot in any of those six trials. Use the per-command tables below to inspect individual failures.
+
+| Policy | Moving trials completed | Mean vx RMSE (m/s) | Mean absolute avg yaw (rad/s) | Mean yaw RMS (rad/s) | Mean full-pattern match % | Minimum stance recall % | Reported training min |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| trot-4 | 6/6 | 0.0262 | 0.0126 | 0.0784 | 54.8 | 68.8 | 27.36 |
+| bound-4 | 6/6 | 0.0476 | 0.0369 | 0.1206 | 12.6 | 23.3 | 28.13 |
+| pace-4 | 6/6 | 0.0403 | 0.0158 | 0.1609 | 17.3 | 52.6 | 27.84 |
+| walk-4 | 6/6 | 0.0580 | 0.0463 | 0.1591 | 23.5 | 39.1 | 25.64 |
+| trot-2 | 6/6 | 0.0502 | 0.0123 | 0.1361 | 44.7 | 62.8 | 24.82 |
+| bound-2 | 6/6 | 0.0656 | 0.0103 | 0.0367 | 34.5 | 65.7 | 25.31 |
+| pace-2 | 6/6 | 0.0926 | 0.0399 | 0.2087 | 26.1 | 15.4 | 25.12 |
+
+Training time is the PPO loop's recorded monotonic elapsed counter, including compilation and GPU evaluations but excluding environment setup, ONNX export, and native tests. It is not necessarily uninterrupted calendar time. Full-pattern percentages depend on the gait's desired stance schedule; compare them together with stance recall and velocity tracking.
+
+## Findings
+
+**Recommended nominal baseline: `trot-4`.** It has the lowest mean forward RMSE
+(0.0262 m/s), highest full-pattern match (54.8%), and best minimum stance recall
+(68.8%) across the six moving-command tests. At +0.15 m/s, it averages +0.1419 m/s
+with −0.0015 rad/s yaw; foot contact percentages are 52.6, 69.6, 65.8, and 50.9.
+All four feet contribute, although missed stance contacts remain. Use its final
+`latest.pkl` as the starting checkpoint for subsequent domain-randomization runs.
+
+The two-command experiments show different tradeoffs:
+
+- **Trot:** sharing diagonal commands increased final forward RMSE from 0.0262
+  to 0.0502 m/s and reduced full-pattern match from 54.8% to 44.7%. Mean absolute
+  yaw bias is similar, but yaw RMS is higher with two commands.
+- **Bound:** sharing front/rear commands reduced mean yaw RMS from 0.1206 to
+  0.0367 rad/s and improved minimum stance recall from 23.3% to 65.7%. Forward
+  RMSE worsened from 0.0476 to 0.0656 m/s. The paired policy undertracks forward
+  commands and overshoots reverse commands: −0.30 m/s produces −0.3936 m/s.
+- **Pace:** sharing left/right commands increased forward RMSE from 0.0403 to
+  0.0926 m/s and increased yaw drift and oscillation. At −0.30 m/s, the paired
+  policy averages only −0.0871 m/s and foot 2 contacts the ground just 9.6% of
+  the time. Its higher aggregate contact-pattern score does not resolve these
+  tracking and support problems.
+
+**Walk-4** averages about ±0.040 m/s for ±0.075 m/s commands. Faster reverse
+motion produces substantial yaw drift: +0.1485 rad/s at −0.30 m/s. Its contact
+timing and tracking are weaker than trot-4, despite surviving every final test.
+
+All seven final policies survived all eight 20-second native tests, for **56/56**
+completed trials. Survival alone does not establish a clean gait. The initial
+contact reward does not fully enforce the intended footfalls; high contact
+percentages can also mean a foot fails to swing. These are results from one
+training seed per configuration and fixed nominal conditions.
+
+**Training time is on par with the earlier runs.** Trot-4 recorded 27.36 minutes
+versus 26.29 minutes for the accepted 2026-12-01 motor-only baseline, about 4%
+longer. The seven current runs report 24.82–28.13 minutes each. Pace-4 spans a
+recorded pause/resume clock discontinuity: its 27.84-minute monotonic counter
+should not be read as uninterrupted calendar duration. Its later steady
+throughput was about 12,000 transitions/s; the original training log is retained.
+
+![Velocity, yaw, and foot-contact comparison](runs/gaits-20261206/comparison.png)
+
+![Observed contacts versus desired stance phase at +0.15 m/s](runs/gaits-20261206/contact-phase.png)
 
 ## trot-4
 
@@ -192,7 +257,42 @@ Stance recall is the percentage of scheduled stance samples actually loaded; ful
 
 ## pace-2
 
-Pending training and native evaluation.
+15,052,800 saved transitions. Source: [native evaluation](runs/gaits-20261206/pace-2/native-eval.json). Checkpoint: [latest.pkl](runs/gaits-20261206/pace-2/latest.pkl).
+
+| Command vx | Avg vx | vx RMSE | Avg vy | Avg yaw | Yaw RMS | Foot 1 % | Foot 2 % | Foot 3 % | Foot 4 % | Time / result |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| +0.000 | -0.0001 | 0.0011 | +0.0004 | +0.0018 | 0.0028 | 100.0 | 100.0 | 100.0 | 100.0 | 20.00 s / completed |
+| +0.075 | +0.0637 | 0.0344 | -0.0013 | +0.0074 | 0.0697 | 86.5 | 85.6 | 88.2 | 79.6 | 20.00 s / completed |
+| -0.075 | -0.0230 | 0.0622 | +0.0000 | -0.0326 | 0.1389 | 86.1 | 51.9 | 98.8 | 97.3 | 20.00 s / completed |
+| +0.150 | +0.1336 | 0.0360 | -0.0046 | +0.0402 | 0.2006 | 66.2 | 73.0 | 76.1 | 78.7 | 20.00 s / completed |
+| -0.150 | -0.0757 | 0.0892 | +0.0007 | -0.0390 | 0.2010 | 70.5 | 25.3 | 86.8 | 82.1 | 20.00 s / completed |
+| +0.300 | +0.2074 | 0.1121 | -0.0106 | +0.0721 | 0.3459 | 56.8 | 71.0 | 60.5 | 56.5 | 20.00 s / completed |
+| -0.300 | -0.0871 | 0.2219 | +0.0141 | -0.0480 | 0.2962 | 47.8 | 9.6 | 72.4 | 75.9 | 20.00 s / completed |
+| switch | +0.0132 | 0.0421 | -0.0008 | -0.0066 | 0.1492 | 88.6 | 79.6 | 92.2 | 91.4 | 20.00 s / completed |
+
+Stance recall is the percentage of scheduled stance samples actually loaded; full-pattern match requires all four feet to match their desired contact state in the same sample.
+
+| Command vx | Stance recall foot 1 % | Foot 2 % | Foot 3 % | Foot 4 % | Full-pattern match % |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| +0.000 | 100.0 | 100.0 | 100.0 | 100.0 | 100.0 |
+| +0.075 | 87.3 | 90.3 | 93.6 | 93.5 | 25.7 |
+| -0.075 | 98.9 | 73.7 | 98.0 | 95.6 | 21.7 |
+| +0.150 | 54.2 | 75.9 | 97.7 | 97.7 | 28.6 |
+| -0.150 | 83.9 | 34.8 | 87.7 | 84.9 | 20.7 |
+| +0.300 | 56.6 | 79.5 | 87.1 | 84.6 | 35.1 |
+| -0.300 | 55.3 | 15.4 | 81.4 | 88.8 | 24.6 |
+| switch | 92.4 | 86.7 | 96.5 | 96.7 | 68.6 |
+
+## Run a completed policy
+
+From the repository root, replace `POLICY` with one of: `trot-4`, `bound-4`, `pace-4`, `walk-4`, `trot-2`, `bound-2`, `pace-2`.
+
+```bash
+.venv/bin/python experiments/mujoco-rl/play.py \
+  experiments/mujoco-rl/runs/gaits-20261206/POLICY/latest.pkl
+```
+
+W/S adjust forward/backward speed, Space stops, R resets, and Esc closes the viewer.
 
 ## Historical references
 

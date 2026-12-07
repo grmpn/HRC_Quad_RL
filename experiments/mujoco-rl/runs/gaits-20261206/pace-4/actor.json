@@ -1,0 +1,58 @@
+{
+  "training_steps": 15052800,
+  "checkpoint_sha256": "218946fcc313a803c4641e90c3c25c568f4c75b9b334440e144348c6e0dd6713",
+  "model_sha256": "d14df23336625482bb72b4c0e9c6dd6ea610c9b555172318f2670b327bf748b2",
+  "no_imu": true,
+  "frame_size": 13,
+  "history": 5,
+  "history_order": "newest_first",
+  "control_dt": 0.02,
+  "command_limits": [
+    0.3,
+    0.0,
+    0.0
+  ],
+  "gait_task": true,
+  "gait": "pace",
+  "gait_phase_offsets": [
+    0.0,
+    0.0,
+    0.5,
+    0.5
+  ],
+  "gait_duty_factor": 0.6,
+  "gait_speed_scale": 1.0,
+  "gait_max_frequency": 2.0,
+  "natural_hz": 0.7692809217511606,
+  "actor_clock_fields": [
+    "sin(2*pi*phase)",
+    "cos(2*pi*phase)"
+  ],
+  "action_size": 4,
+  "symmetric_actions": false,
+  "domain_randomization": false,
+  "training_randomization": null,
+  "frame_fields": [
+    "hip_position_rad[4]",
+    "hip_velocity_rad_s[4]",
+    "hip_torque_Nm[4]",
+    "forward_command_m_s"
+  ],
+  "joint_order": [
+    "Leg_1_Hip",
+    "Leg_2_Hip",
+    "Leg_3_Hip",
+    "Leg_4_Hip"
+  ],
+  "normalization": "included; supply raw output-side SI measurements",
+  "outputs": {
+    "action": "normalized [-1, 1]",
+    "hip_targets": "output-side joint radians"
+  },
+  "servo": {
+    "kp": 30.0,
+    "kd": 1.0,
+    "torque_limit_Nm": 10.0
+  },
+  "validation_max_action_error": 3.427267074584961e-07
+}

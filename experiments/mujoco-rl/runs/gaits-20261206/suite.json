@@ -1,0 +1,99 @@
+{
+  "started_utc": "2026-12-06T22:43:43.415461+00:00",
+  "pid": 7491,
+  "requested_steps_per_run": 15000000,
+  "seed": 0,
+  "source_sha256": {
+    "environment.py": "ea167551c10cbba036bb251837180f0683d2419ce39eea5a269d36020c1cbffa",
+    "evaluate.py": "6fe7b3246a5086d0097d536834351a1211eb38737e7dd40b2cb2026908284696",
+    "export_onnx.py": "7c2526d62b9b46a16d7430380c3e98edafea58bbb47376a27d25414a84358fd9",
+    "gait.py": "83a20f5aeb71065dbfa40e6fc508a303f48951caf0047295b0bd478ed9cb3b42",
+    "model.py": "53880179267a34ff4542d9287e80801159aa93aaf54e0a4232993a4666d0f6b2",
+    "onnx_policy.py": "a73d179d463d72460986cec32069c706d3501a6261d2f38e37c7dc015f84374f",
+    "play.py": "a004ad058482591d4a27903c95d2d0986e154a4b282c16766911fe2b5e014ea4",
+    "playback_viewer.py": "7ce5830983fb74125d2e73fff840595fbe554e42ea824209f38d6569ffc34ecc",
+    "policy.py": "d1545278c994f3720d4e19d91b64e7e92d6436c5ee51cc797d5fa9959eb7d05f",
+    "randomization.py": "58c92bd57479e1ca78e57cd1ba38921797b07a3ac1b0b831ee10da5e18905f6a",
+    "randomized_environment.py": "35f939d7484aa781c3d74bc19c10e8e0ead73534a72e1ca28750c53d54697436",
+    "report_gaits.py": "27af5bfd32c2878cd2afccaed556fa25dba12999f179f4efb741e393651ed5b9",
+    "run_gaits.py": "55f2687a759f275982207a12309fe3ee45c7057846b08da8822edd9a0c64fd6e",
+    "stand.py": "29600b8e4b3baf3ddb4e3469d5a4c840db4c682708ecd78928736cb7eab89fd4",
+    "train.py": "e626e4218350cbba8fe44866c8b670410ebbc9bf445451c988b9622638d7576f"
+  },
+  "experiments": [
+    "trot-4",
+    "bound-4",
+    "pace-4",
+    "walk-4",
+    "trot-2",
+    "bound-2",
+    "pace-2"
+  ],
+  "status": "complete",
+  "runs": {
+    "trot-4": {
+      "status": "complete",
+      "steps": 15052800,
+      "survived": 8,
+      "trials": 8,
+      "moving_forward_rmse": 0.02621709944449858,
+      "moving_whole_pattern_match": 0.5481666666666667,
+      "minimum_stance_recall": 0.6884422110552764
+    },
+    "bound-4": {
+      "status": "complete",
+      "steps": 15052800,
+      "survived": 8,
+      "trials": 8,
+      "moving_forward_rmse": 0.04758239698673932,
+      "moving_whole_pattern_match": 0.1255,
+      "minimum_stance_recall": 0.23344370860927152
+    },
+    "pace-4": {
+      "status": "complete",
+      "steps": 15052800,
+      "survived": 8,
+      "trials": 8,
+      "moving_forward_rmse": 0.040294391404122075,
+      "moving_whole_pattern_match": 0.17333333333333334,
+      "minimum_stance_recall": 0.525963149078727
+    },
+    "walk-4": {
+      "status": "complete",
+      "steps": 15052800,
+      "survived": 8,
+      "trials": 8,
+      "moving_forward_rmse": 0.058024064411808275,
+      "moving_whole_pattern_match": 0.23483333333333334,
+      "minimum_stance_recall": 0.39095744680851063
+    },
+    "trot-2": {
+      "status": "complete",
+      "steps": 15052800,
+      "survived": 8,
+      "trials": 8,
+      "moving_forward_rmse": 0.050229843277766945,
+      "moving_whole_pattern_match": 0.44650000000000006,
+      "minimum_stance_recall": 0.628140703517588
+    },
+    "bound-2": {
+      "status": "complete",
+      "steps": 15052800,
+      "survived": 8,
+      "trials": 8,
+      "moving_forward_rmse": 0.06558355339432899,
+      "moving_whole_pattern_match": 0.34450000000000003,
+      "minimum_stance_recall": 0.6572847682119205
+    },
+    "pace-2": {
+      "status": "complete",
+      "steps": 15052800,
+      "survived": 8,
+      "trials": 8,
+      "moving_forward_rmse": 0.09264677007689352,
+      "moving_whole_pattern_match": 0.26066666666666666,
+      "minimum_stance_recall": 0.15397350993377484
+    }
+  },
+  "current": "pace-2"
+}

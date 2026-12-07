@@ -1,0 +1,48 @@
+Failed to import warp: No module named 'warp'
+Failed to import mujoco_warp: No module named 'warp'
+Devices: [CudaDevice(id=0)]
+Run: /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4
+Rigid-leg natural frequency: 0.7693 Hz; domain randomization: False.
+Actor 67 / critic 155 inputs; 4 actions; 10 physics substeps per action.
+{"steps": 0, "wall_seconds": 71.0594, "eval/episode_reward": -1.8121, "eval/avg_episode_length": 87.0}
+Saved 0 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+E1206 19:07:53.339783   11956 slow_operation_alarm.cc:73] 
+********************************
+[Compiling module jit_call_wrapped for GPU] Very slow compile? If you want to file a bug, run with envvar XLA_FLAGS=--xla_dump_to=/tmp/foo and attach the results.
+********************************
+E1206 19:08:14.848262   11884 slow_operation_alarm.cc:140] The operation took 26m36.959426456s
+
+********************************
+[Compiling module jit_call_wrapped for GPU] Very slow compile? If you want to file a bug, run with envvar XLA_FLAGS=--xla_dump_to=/tmp/foo and attach the results.
+********************************
+Saved 1,003,520 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 1003520, "wall_seconds": 270.7697, "training/sps": 584.8978, "eval/episode_reward": 16.2906, "eval/avg_episode_length": 500.0}
+Saved 2,007,040 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 2007040, "wall_seconds": 409.725, "training/sps": 8121.5723, "eval/episode_reward": 17.5928, "eval/avg_episode_length": 500.0}
+Saved 3,010,560 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 3010560, "wall_seconds": 508.6851, "training/sps": 12042.3198, "eval/episode_reward": 18.6941, "eval/avg_episode_length": 500.0}
+Saved 4,014,080 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 4014080, "wall_seconds": 608.7376, "training/sps": 11903.8191, "eval/episode_reward": 20.6464, "eval/avg_episode_length": 500.0}
+Saved 5,017,600 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 5017600, "wall_seconds": 707.8119, "training/sps": 12074.2885, "eval/episode_reward": 20.9854, "eval/avg_episode_length": 500.0}
+Saved 6,021,120 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 6021120, "wall_seconds": 806.4942, "training/sps": 12014.1862, "eval/episode_reward": 21.4639, "eval/avg_episode_length": 500.0}
+Saved 7,024,640 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 7024640, "wall_seconds": 905.7656, "training/sps": 11975.6989, "eval/episode_reward": 21.5393, "eval/avg_episode_length": 500.0}
+Saved 8,028,160 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 8028160, "wall_seconds": 1001.0264, "training/sps": 12554.4912, "eval/episode_reward": 22.2154, "eval/avg_episode_length": 500.0}
+Saved 9,031,680 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 9031680, "wall_seconds": 1098.3766, "training/sps": 12326.2728, "eval/episode_reward": 21.8468, "eval/avg_episode_length": 500.0}
+Saved 10,035,200 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 10035200, "wall_seconds": 1197.8088, "training/sps": 12002.7132, "eval/episode_reward": 22.1255, "eval/avg_episode_length": 500.0}
+Saved 11,038,720 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 11038720, "wall_seconds": 1293.4589, "training/sps": 11880.1727, "eval/episode_reward": 22.0136, "eval/avg_episode_length": 500.0}
+Saved 12,042,240 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 12042240, "wall_seconds": 1384.7509, "training/sps": 12284.5293, "eval/episode_reward": 22.0911, "eval/avg_episode_length": 490.8125}
+Saved 13,045,760 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 13045760, "wall_seconds": 1477.3595, "training/sps": 12422.6089, "eval/episode_reward": 22.267, "eval/avg_episode_length": 500.0}
+Saved 14,049,280 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 14049280, "wall_seconds": 1576.2829, "training/sps": 11481.6869, "eval/episode_reward": 22.8097, "eval/avg_episode_length": 500.0}
+Saved 15,052,800 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl
+{"steps": 15052800, "wall_seconds": 1670.2146, "training/sps": 12108.33, "eval/episode_reward": 23.2394, "eval/avg_episode_length": 500.0}
+Training finished. Play with: .venv/bin/python experiments/mujoco-rl/play.py /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/gaits-20261206/pace-4/latest.pkl

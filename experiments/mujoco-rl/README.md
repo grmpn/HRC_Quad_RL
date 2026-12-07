@@ -11,6 +11,18 @@ The [master experiment summary](EXPERIMENT_SUMMARY.md) reports average forward
 velocity, yaw rate, tracking error, and each foot's contact percentage per command.
 It updates automatically after every run; unfinished results remain pending.
 
+The 2026-12-06 suite is complete: seven fresh nominal policies, each with
+15,052,800 transitions and eight successful 20-second native tests. **Trot-4 is
+the recommended starting point for future domain randomization**, with mean
+moving-command forward RMSE 0.0262 m/s and full contact-pattern match 54.8%.
+Contact timing remains imperfect; survival does not establish a clean gait.
+
+Final checkpoints, ONNX exports, configurations, metrics, native results, logs,
+plots, and provenance checks are versioned under `runs/gaits-20261206/`.
+Periodic intermediate checkpoints and exploratory evaluations remain local.
+The report generator includes the reviewed `findings.md` in that suite directory,
+so rebuilding the tables also retains the recommendation and timing caveat.
+
 Generate a visual comparison from the saved final evaluations:
 
 ```bash
@@ -570,7 +582,7 @@ Runs contain configuration/version records, JSONL metrics, periodic policy
 checkpoints, and an atomically replaced `latest.pkl`. Run directories must be
 new to avoid overwriting existing results. Checkpoints include actor, critic,
 normalizer, task configuration, and a hash of the source MJCF. Load only trusted
-checkpoints: they use Python pickle. Artifacts are gitignored.
+checkpoints: they use Python pickle. Selected completed runs are versioned here.
 
 ```bash
 # Disable lateral commands to first investigate forward walking and yaw:

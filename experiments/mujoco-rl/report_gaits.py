@@ -10,6 +10,7 @@ from pathlib import Path
 def write_summary(suite, output):
     """Refresh measured tables and leave unfinished experiments explicitly pending."""
     suite, output = Path(suite).resolve(), Path(output).resolve()
+    scripts = Path(__file__).resolve().parent
     manifest_path = suite / "suite.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
     experiments = manifest.get("experiments", ["trot-4", "bound-4", "pace-4", "walk-4", "trot-2", "bound-2", "pace-2"])
@@ -53,6 +54,57 @@ def write_summary(suite, output):
         lines.append(f"| {name} | {name[-1]} | {state} | {count} | {survived} |")
     lines += ["", f"Suite records: {link(manifest_path, 'suite.json')}. "
               "Results below appear only after native evaluation completes.", ""]
+    source_commit = suite / "source-commit.txt"
+    if source_commit.exists():
+        lines.extend([f"Launch source commit: `{source_commit.read_text().strip()}`. "
+                      "The source hashes in suite.json identify the exact files used for training.", ""])
+    validation = suite / "validation.json"
+    if validation.exists():
+        lines.extend([f"Checkpoint, configuration, numerical, and provenance checks: "
+                      f"{link(validation, 'validation.json')}.", ""])
+
+    completed = []
+    for name in experiments:
+        source = suite / name / "native-eval.json"
+        if not source.exists():
+            continue
+        cases = list(json.loads(source.read_text())["results"].values())
+        moving = [case for case in cases if len(case["commands"]) == 1 and case["commands"][0] != 0]
+        metrics = [json.loads(raw) for raw in (suite / name / "metrics.jsonl").read_text().splitlines()]
+        completed.append((name, moving, metrics[-1]["wall_seconds"] / 60))
+    if completed:
+        lines.extend(["## Comparison across moving commands", "",
+            "Each average below weights the six fixed moving commands equally: ±0.075, ±0.15, "
+            "and ±0.30 m/s. Standing and switching are excluded. Mean absolute average yaw "
+            "takes the absolute value of each trial's signed mean before averaging, so opposite "
+            "turning biases do not cancel. Mean yaw RMS also captures oscillation. "
+            "Minimum stance recall is the worst foot in any of those six trials. "
+            "Use the per-command tables below to inspect individual failures.", "",
+            "| Policy | Moving trials completed | Mean vx RMSE (m/s) | Mean absolute avg yaw (rad/s) | Mean yaw RMS (rad/s) | Mean full-pattern match % | Minimum stance recall % | Reported training min |",
+            "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |"])
+        for name, moving, minutes in completed:
+            count = len(moving)
+            survived = sum(not case["fell"] for case in moving)
+            vx_rmse = sum(case["velocity_rmse"][0] for case in moving) / count
+            yaw_bias = sum(abs(case["mean_velocity"][2]) for case in moving) / count
+            yaw_rms = sum(case["velocity_rmse"][2] for case in moving) / count
+            pattern = sum(case["gait"]["whole_pattern_match"] for case in moving) / count
+            stance = min(min(case["gait"]["stance_contact_recall"]) for case in moving)
+            lines.append(f"| {name} | {survived}/{count} | {vx_rmse:.4f} | {yaw_bias:.4f} | {yaw_rms:.4f} | {100*pattern:.1f} | {100*stance:.1f} | {minutes:.2f} |")
+        lines.extend(["",
+            "Training time is the PPO loop's recorded monotonic elapsed counter, including compilation "
+            "and GPU evaluations but excluding environment setup, ONNX export, and native tests. "
+            "It is not necessarily uninterrupted calendar time. Full-pattern percentages depend "
+            "on the gait's desired stance schedule; compare them together with stance recall "
+            "and velocity tracking.", ""])
+    findings = suite / "findings.md"
+    if findings.exists():
+        lines.extend(["## Findings", "", findings.read_text().strip(), ""])
+    for filename, title in (("comparison.png", "Velocity, yaw, and foot-contact comparison"),
+                            ("contact-phase.png", "Observed contacts versus desired stance phase at +0.15 m/s")):
+        chart = suite / filename
+        if chart.exists():
+            lines.extend(["!" + link(chart, title), ""])
 
     def table(title, source, reference=False):
         lines.extend([f"## {title}", ""])
@@ -87,7 +139,14 @@ def write_summary(suite, output):
 
     for name in experiments:
         table(name, suite / name / "native-eval.json")
-    scripts = Path(__file__).resolve().parent
+    available = [name for name in experiments if (suite / name / "native-eval.json").exists()]
+    if available:
+        lines.extend(["## Run a completed policy", "",
+            "From the repository root, replace `POLICY` with one of: "
+            + ", ".join(f"`{name}`" for name in available) + ".", "", "```bash",
+            ".venv/bin/python experiments/mujoco-rl/play.py \\",
+            f"  {os.path.relpath(suite, scripts.parents[1])}/POLICY/latest.pkl", "```", "",
+            "W/S adjust forward/backward speed, Space stops, R resets, and Esc closes the viewer.", ""])
     lines.extend(["## Historical references", "",
         "The accepted motor-only baseline and its randomized fine-tune are included for context. "
         "Both tables below use nominal native evaluation. The randomized policy received "

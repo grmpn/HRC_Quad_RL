@@ -11,7 +11,21 @@ uv venv --python 3.12
 uv pip sync --python .venv/bin/python requirements-installed.txt
 ```
 
-## Base model
+## Current nominal baseline
+
+The completed gait comparison recommends four-command trot for future domain
+randomization experiments. It was trained from scratch for 15,052,800 transitions
+without domain randomization on the 3.9 kg hardware model. See the master summary
+above for all seven policies, yaw averages, and foot-contact results.
+
+```bash
+.venv/bin/python experiments/mujoco-rl/play.py \
+  experiments/mujoco-rl/runs/gaits-20261206/trot-4/latest.pkl
+```
+
+W/S adjust forward/backward speed, Space stops, and R resets.
+
+## Historical motor-only baseline
 
 ```bash
 .venv/bin/python experiments/mujoco-rl/play.py \
@@ -21,7 +35,7 @@ Use ```w``` to increase linear velocity command up to ```0.30``` m/s.
 
 Use ```s``` to decrease linear velocity command down to ```-0.30``` m/s. 
 
-## Domain randomized model
+## Historical domain-randomized model
 
 ```bash
 .venv/bin/python experiments/mujoco-rl/play.py \
