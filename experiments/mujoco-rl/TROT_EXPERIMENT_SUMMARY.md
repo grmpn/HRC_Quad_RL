@@ -1,6 +1,6 @@
 # Trot-4 duty-factor and randomization experiments
 
-Updated 2026-12-07 05:59 UTC; suite **running**.
+Updated 2026-12-07 06:27 UTC; suite **running**.
 
 Three fresh nominal policies use duty factors 0.55, 0.65, and 0.60, all with seed 1. The original duty-0.60 policy used seed 0. Each fresh run requests 15M transitions. The mild and aggressive DR branches independently warm-start the original 15,052,800-step trot-4 policy and each request 15M additional transitions, with seed/domain seed 1 and learning rate 1e-4. PPO rounds budgets to complete batches. Optimizers restart for fine-tuning.
 
@@ -15,8 +15,8 @@ Records: [suite.json](runs/trot-repeat-20261207/suite.json). Baseline: [original
 | Run | Duty | Training profile | Status | Saved transitions | Added transitions | PPO minutes |
 | --- | ---: | --- | --- | ---: | ---: | ---: |
 | trot-4-duty055 | 0.55 | nominal | complete | 15,052,800 | 15,052,800 | 27.54 |
-| trot-4-duty065 | 0.65 | nominal | training | pending | pending | pending |
-| trot-4-duty060 | 0.60 | nominal | pending | pending | pending | pending |
+| trot-4-duty065 | 0.65 | nominal | complete | 15,052,800 | 15,052,800 | 27.69 |
+| trot-4-duty060 | 0.60 | nominal | training | pending | pending | pending |
 | trot-4-dr-mild | 0.60 | mild | pending | pending | pending | pending |
 | trot-4-dr-aggressive | 0.60 | aggressive | pending | pending | pending | pending |
 
@@ -56,7 +56,7 @@ Every trial requests 20 seconds: stand, ±0.075, ±0.15, ±0.30 m/s, and stop/fo
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | original-trot-4 | 8/8 | 0.02622 | 0.01260 | 0.07840 | 54.82 | 68.84 | [JSON](runs/gaits-20261206/trot-4/native-eval.json) |
 | trot-4-duty055 | 8/8 | 0.02776 | 0.01092 | 0.07574 | 61.02 | 77.38 | [JSON](runs/trot-repeat-20261207/trot-4-duty055/native-eval.json) |
-| trot-4-duty065 | pending | — | — | — | — | — | — |
+| trot-4-duty065 | 8/8 | 0.03406 | 0.02434 | 0.11278 | 53.35 | 58.32 | [JSON](runs/trot-repeat-20261207/trot-4-duty065/native-eval.json) |
 | trot-4-duty060 | pending | — | — | — | — | — | — |
 | trot-4-dr-mild | pending | — | — | — | — | — | — |
 | trot-4-dr-aggressive | pending | — | — | — | — | — | — |
@@ -104,6 +104,21 @@ Foot order: 1 rear right, 2 front right, 3 front left, 4 rear left.
 | +0.300 | +0.2810 | 0.0255 | -0.0014 | +0.0043 | 0.1280 | 56.6 | 55.3 | 46.9 | 49.2 | 80.1 | 20.00 s / completed |
 | -0.300 | -0.2554 | 0.0585 | -0.0021 | +0.0149 | 0.0873 | 44.8 | 61.7 | 55.0 | 45.2 | 60.4 | 20.00 s / completed |
 | switch | +0.0013 | 0.0201 | -0.0003 | +0.0055 | 0.0558 | 80.4 | 85.2 | 84.4 | 78.8 | 83.2 | 20.00 s / completed |
+
+Foot order: 1 rear right, 2 front right, 3 front left, 4 rear left.
+
+### trot-4-duty065: nominal commands
+
+| Command | Avg vx | vx RMSE | Avg vy | Avg yaw | Yaw RMS | Foot 1 % | Foot 2 % | Foot 3 % | Foot 4 % | Pattern % | Duration / result |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| +0.000 | -0.0004 | 0.0042 | -0.0006 | -0.0037 | 0.0225 | 99.9 | 99.9 | 99.8 | 99.5 | 99.3 | 20.00 s / completed |
+| +0.075 | +0.0591 | 0.0508 | +0.0001 | -0.0339 | 0.0492 | 67.3 | 71.2 | 44.5 | 62.9 | 34.9 | 20.00 s / completed |
+| -0.075 | -0.0588 | 0.0239 | -0.0004 | +0.0336 | 0.0613 | 62.5 | 90.5 | 70.2 | 55.9 | 49.2 | 20.00 s / completed |
+| +0.150 | +0.1545 | 0.0316 | -0.0029 | +0.0038 | 0.0751 | 47.7 | 62.3 | 57.3 | 54.0 | 63.8 | 20.00 s / completed |
+| -0.150 | -0.1445 | 0.0334 | +0.0021 | +0.0027 | 0.1126 | 55.1 | 60.1 | 64.6 | 54.8 | 59.1 | 20.00 s / completed |
+| +0.300 | +0.2946 | 0.0223 | -0.0010 | +0.0050 | 0.1410 | 51.6 | 49.4 | 55.7 | 54.4 | 63.6 | 20.00 s / completed |
+| -0.300 | -0.2924 | 0.0424 | +0.0046 | -0.0670 | 0.2375 | 50.3 | 44.6 | 53.4 | 46.6 | 49.5 | 20.00 s / completed |
+| switch | -0.0009 | 0.0214 | -0.0001 | -0.0033 | 0.0635 | 82.3 | 81.9 | 85.8 | 80.7 | 82.8 | 20.00 s / completed |
 
 Foot order: 1 rear right, 2 front right, 3 front left, 4 rear left.
 

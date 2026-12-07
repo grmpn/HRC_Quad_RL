@@ -68,6 +68,18 @@
       "min_stance": 0.7737881508078994
     },
     "trot-4-duty065": {
+      "status": "complete",
+      "steps": 15052800,
+      "survived": 8,
+      "trials": 8,
+      "moving_vx_rmse": 0.03406029653761957,
+      "all_vx_rmse": 0.02874332973812334,
+      "yaw_bias": 0.024335835101419612,
+      "yaw_rms": 0.11278243614711597,
+      "pattern": 0.5335,
+      "min_stance": 0.583203732503888
+    },
+    "trot-4-duty060": {
       "status": "training"
     }
   },
@@ -150,7 +162,55 @@
       "--feet-only",
       "--simulation-dt",
       ".002"
+    ],
+    [
+      "/home/rainb/dev/HRC_Quad_RL/.venv/bin/python",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/export_onnx.py",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty065/latest.pkl",
+      "--output",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty065/actor.onnx"
+    ],
+    [
+      "/home/rainb/dev/HRC_Quad_RL/.venv/bin/python",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/evaluate.py",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty065/latest.pkl",
+      "--onnx",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty065/actor.onnx",
+      "--seconds",
+      "20",
+      "--output",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty065/native-eval.json"
+    ],
+    [
+      "/home/rainb/dev/HRC_Quad_RL/.venv/bin/python",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/train.py",
+      "--num-envs",
+      "512",
+      "--batch-size",
+      "128",
+      "--critic-width",
+      "128",
+      "--steps",
+      "15000000",
+      "--evals",
+      "16",
+      "--eval-envs",
+      "32",
+      "--seed",
+      "1",
+      "--output",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty060",
+      "--no-imu",
+      "--gait",
+      "trot",
+      "--gait-duty-factor",
+      "0.6",
+      "--model-variant",
+      "hardware",
+      "--feet-only",
+      "--simulation-dt",
+      ".002"
     ]
   ],
-  "current": "trot-4-duty065"
+  "current": "trot-4-duty060"
 }
