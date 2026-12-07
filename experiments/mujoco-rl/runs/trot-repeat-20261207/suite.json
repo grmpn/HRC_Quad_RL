@@ -1,0 +1,156 @@
+{
+  "started_utc": "2026-12-07T05:31:07.907832+00:00",
+  "pid": 24213,
+  "requested_steps_per_run": 15000000,
+  "seed": 1,
+  "domain_seed": 1,
+  "baseline": "../gaits-20261206/trot-4/latest.pkl",
+  "baseline_sha256": "2d861b22ef9b00636599bb405f7dc3a43a91458c27b2176135a39714ad687efa",
+  "source_sha256": {
+    "environment.py": "ea167551c10cbba036bb251837180f0683d2419ce39eea5a269d36020c1cbffa",
+    "evaluate.py": "25c3b82c2fae618d23d80e22b868927070e3d3206c4cf9ce32791dc2b9956629",
+    "export_onnx.py": "f77acd462eac01931634ba41ec8aa5d245ddd5ddc92013b6567aba5d9a7718f2",
+    "gait.py": "83a20f5aeb71065dbfa40e6fc508a303f48951caf0047295b0bd478ed9cb3b42",
+    "model.py": "e3e22fe828614ebc2b0801288075762f184d08e3175c6cd309732ae427ae8e61",
+    "onnx_policy.py": "a73d179d463d72460986cec32069c706d3501a6261d2f38e37c7dc015f84374f",
+    "play.py": "c2a7246824f9adec90c01f8b802c3843e3f90231299f8027e8a2cd51271f5e61",
+    "playback_viewer.py": "7ce5830983fb74125d2e73fff840595fbe554e42ea824209f38d6569ffc34ecc",
+    "plot_gaits.py": "d98a40f53465c9103b4f681633e98cfa64bda539f325b05881e8d90db42bbab3",
+    "plot_trot.py": "1be712631a90b3044c8c2a9fb0c1cd808f3826b602a3e479757e372b855d74b2",
+    "policy.py": "cefa512f86eeba7fd7a6fcde02b607f5bfc65f41b4b69e87b7817d87a33b58c7",
+    "randomization.py": "c32d438b4633d6e9ff7321e93fea05d3fd71de6916cc8f32cd03788be655e10c",
+    "randomized_environment.py": "cd02c886e52d9e469dea413569dfec4df356b95385a4fea8883fe9b630d28861",
+    "report_gaits.py": "8c4ac622e2a26a7e849831bfb750ece6f86754cf406392515c30292b03e0e384",
+    "report_trot.py": "c1f1b577ab3dca122cbc5616a5e91bccc981021a9b457fff268f507c09e9ec31",
+    "run_gaits.py": "55f2687a759f275982207a12309fe3ee45c7057846b08da8822edd9a0c64fd6e",
+    "run_trot.py": "1f708db2201699c3befca0cdac69608a9c7afc2438815c4826ce04b62b9a3178",
+    "stand.py": "29600b8e4b3baf3ddb4e3469d5a4c840db4c682708ecd78928736cb7eab89fd4",
+    "train.py": "8f7d5f29131dc2dae56a913c81dc973996bb02d0a061a167f67a0ec1df7c8488"
+  },
+  "experiments": {
+    "trot-4-duty055": {
+      "duty": 0.55,
+      "profile": "nominal",
+      "initial_steps": 0
+    },
+    "trot-4-duty065": {
+      "duty": 0.65,
+      "profile": "nominal",
+      "initial_steps": 0
+    },
+    "trot-4-duty060": {
+      "duty": 0.6,
+      "profile": "nominal",
+      "initial_steps": 0
+    },
+    "trot-4-dr-mild": {
+      "duty": 0.6,
+      "profile": "mild",
+      "initial_steps": 15052800
+    },
+    "trot-4-dr-aggressive": {
+      "duty": 0.6,
+      "profile": "aggressive",
+      "initial_steps": 15052800
+    }
+  },
+  "runs": {
+    "trot-4-duty055": {
+      "status": "complete",
+      "steps": 15052800,
+      "survived": 8,
+      "trials": 8,
+      "moving_vx_rmse": 0.027764572164777488,
+      "all_vx_rmse": 0.023756771273145696,
+      "yaw_bias": 0.010922391253782157,
+      "yaw_rms": 0.07574491549125223,
+      "pattern": 0.6101666666666666,
+      "min_stance": 0.7737881508078994
+    },
+    "trot-4-duty065": {
+      "status": "training"
+    }
+  },
+  "status": "running",
+  "commands": [
+    [
+      "/home/rainb/dev/HRC_Quad_RL/.venv/bin/python",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/train.py",
+      "--num-envs",
+      "512",
+      "--batch-size",
+      "128",
+      "--critic-width",
+      "128",
+      "--steps",
+      "15000000",
+      "--evals",
+      "16",
+      "--eval-envs",
+      "32",
+      "--seed",
+      "1",
+      "--output",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty055",
+      "--no-imu",
+      "--gait",
+      "trot",
+      "--gait-duty-factor",
+      "0.55",
+      "--model-variant",
+      "hardware",
+      "--feet-only",
+      "--simulation-dt",
+      ".002"
+    ],
+    [
+      "/home/rainb/dev/HRC_Quad_RL/.venv/bin/python",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/export_onnx.py",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty055/latest.pkl",
+      "--output",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty055/actor.onnx"
+    ],
+    [
+      "/home/rainb/dev/HRC_Quad_RL/.venv/bin/python",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/evaluate.py",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty055/latest.pkl",
+      "--onnx",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty055/actor.onnx",
+      "--seconds",
+      "20",
+      "--output",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty055/native-eval.json"
+    ],
+    [
+      "/home/rainb/dev/HRC_Quad_RL/.venv/bin/python",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/train.py",
+      "--num-envs",
+      "512",
+      "--batch-size",
+      "128",
+      "--critic-width",
+      "128",
+      "--steps",
+      "15000000",
+      "--evals",
+      "16",
+      "--eval-envs",
+      "32",
+      "--seed",
+      "1",
+      "--output",
+      "/home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty065",
+      "--no-imu",
+      "--gait",
+      "trot",
+      "--gait-duty-factor",
+      "0.65",
+      "--model-variant",
+      "hardware",
+      "--feet-only",
+      "--simulation-dt",
+      ".002"
+    ]
+  ],
+  "current": "trot-4-duty065"
+}
