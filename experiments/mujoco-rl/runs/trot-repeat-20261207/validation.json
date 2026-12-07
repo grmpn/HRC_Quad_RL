@@ -1,0 +1,148 @@
+{
+  "implementation_commit": "f9875edd5b716610ceb440e4e00b42bafeecc9ea",
+  "source_hashes_verified": true,
+  "xml_unchanged": true,
+  "baseline_unchanged": true,
+  "runs": {
+    "trot-4-duty055": {
+      "passed": true,
+      "steps": 15052800,
+      "nominal": {
+        "survived": 8,
+        "trials": 8,
+        "moving_vx_rmse": 0.027764572164777488,
+        "all_vx_rmse": 0.023756771273145696,
+        "yaw_bias": 0.010922391253782157,
+        "yaw_rms": 0.07574491549125223,
+        "pattern": 0.6101666666666666,
+        "min_stance": 0.7737881508078994
+      },
+      "max_onnx_target_error_rad": 2.5331974029541016e-07,
+      "sha256": {
+        "latest.pkl": "70b6f45534b856ab8db2784c5f2626dfe0b5dc2528f9c883d3aec1a61ed5932d",
+        "actor.onnx": "b4e1b1245d88a24f9bdcae385274642cd8185f86605b5754e740b992187592f8",
+        "actor.json": "18a637817093ced8b468ddb2c5dea10b42f14f16567dddd4a0307aad17490015",
+        "config.json": "35b6555965e67e2d4f099d8b4ab4acf5005842b7a104cced5505bc5562b7bf75",
+        "metrics.jsonl": "ab76bd4a3b82b6fa5a783bd0710857b339058f01872f58f1f348a1fe80c75452",
+        "native-eval.json": "ac8585d6e2338f1514ddd709ce1807234ad236e52edeeb4de41ab88ade512d13",
+        "pendulum.json": "c4c614495d8b9ab4a01be6616882da2d0ecefe18e009fc95aafc9b8cd5cacfb7"
+      }
+    },
+    "trot-4-duty065": {
+      "passed": true,
+      "steps": 15052800,
+      "nominal": {
+        "survived": 8,
+        "trials": 8,
+        "moving_vx_rmse": 0.03406029653761957,
+        "all_vx_rmse": 0.02874332973812334,
+        "yaw_bias": 0.024335835101419612,
+        "yaw_rms": 0.11278243614711597,
+        "pattern": 0.5335,
+        "min_stance": 0.583203732503888
+      },
+      "max_onnx_target_error_rad": 3.2782554626464844e-07,
+      "sha256": {
+        "latest.pkl": "65fb49caf10342306b4b1995757548980fcb772c5f9d1d9a72e81610125cd45d",
+        "actor.onnx": "32c09b3b17a62dd17829ec326bfeef4ed9bdea21ecaaf710bbb5d0d674f2be65",
+        "actor.json": "941381d63dfe5299c2a53b07f3496ed096d12909e4d25123a5c1cc51b99c0d76",
+        "config.json": "ec0c43f6a343984985ba28cec4b69d09dd31d2249c01efce84ac0fdae4a8391b",
+        "metrics.jsonl": "688182a6a217f43b6cf8faaae13f23da774e7945089aead13a82d86099031a9d",
+        "native-eval.json": "d766e76c1abff846a9ab825c52c91626d83f76d1e3618ca047c8d8b8a48a8ced",
+        "pendulum.json": "c4c614495d8b9ab4a01be6616882da2d0ecefe18e009fc95aafc9b8cd5cacfb7"
+      }
+    },
+    "trot-4-duty060": {
+      "passed": true,
+      "steps": 15052800,
+      "nominal": {
+        "survived": 8,
+        "trials": 8,
+        "moving_vx_rmse": 0.022706395579482248,
+        "all_vx_rmse": 0.023838680922144598,
+        "yaw_bias": 0.011444858337225234,
+        "yaw_rms": 0.06452917944953492,
+        "pattern": 0.6268333333333334,
+        "min_stance": 0.7582781456953642
+      },
+      "max_onnx_target_error_rad": 2.980232238769531e-07,
+      "sha256": {
+        "latest.pkl": "c445474690779f974bd6a1d507b98445f19fc1bfe0a9c23ea7d1353471e4bb7d",
+        "actor.onnx": "8f5ba59f174d0060b8ae892162d70f2b3fead7d18cc1df1f6ffb5cc6ede7a906",
+        "actor.json": "f816074796c864c558724d1a6e852fc194f6a6950257c3780837be07166e9095",
+        "config.json": "577f70f4882e4420044d27d04b6fa0db3207ee83d79d37381addbd4e6eaeb4a2",
+        "metrics.jsonl": "b484d63392c6a264b091a163384b618b0bbb79edaa7b50a8a2803cc9ee836581",
+        "native-eval.json": "4d5127186c9a90f528b301a871a237091b004959e28af4941b79203d21a02cf9",
+        "pendulum.json": "c4c614495d8b9ab4a01be6616882da2d0ecefe18e009fc95aafc9b8cd5cacfb7"
+      }
+    },
+    "trot-4-dr-mild": {
+      "passed": true,
+      "steps": 30105600,
+      "nominal": {
+        "survived": 8,
+        "trials": 8,
+        "moving_vx_rmse": 0.025686945710665376,
+        "all_vx_rmse": 0.02399030313374549,
+        "yaw_bias": 0.00965513684818609,
+        "yaw_rms": 0.06548374696938064,
+        "pattern": 0.6104999999999999,
+        "min_stance": 0.7587939698492462
+      },
+      "max_onnx_target_error_rad": 2.980232238769531e-07,
+      "sha256": {
+        "latest.pkl": "5c4ddfcf1bc640a9f466a2b688bd8ac471d3ad3bedddacd809c08e5cfda29d2a",
+        "actor.onnx": "ecd697c22d9ea1d228bbffbf5bc0e025a97866b0b41a137640cd3038936cb412",
+        "actor.json": "6b034df8114aec640d95e92b484f2d76bdb2b7766f46d5714af1339fa2159311",
+        "config.json": "f626ad45f0e28915ab6ab9ec20bf91fab5998d595bf74382fca1db3d03ed669d",
+        "metrics.jsonl": "1fd77404cf3cc29a4201641a7711849ac757205fe9c3ef139d08a3accf86a56e",
+        "native-eval.json": "e8616e9789110bc0df084c8e3840bfb8f75ed4437dccd618680bbc0db20bb2ba",
+        "pendulum.json": "c4c614495d8b9ab4a01be6616882da2d0ecefe18e009fc95aafc9b8cd5cacfb7",
+        "randomization.json": "f1c52fa88d73547a7fe042051bfb708daa79c4720c258243508ca884c65dd8bf",
+        "training-domains.npz": "64906519f025def54e1e731c83383bebf503fba8ae6e831f061a604cb225e8a2",
+        "evaluation-domains.npz": "81a2289863f80b84cea125fcf4a2a8881cf5b285e405c67ba14ea6fa752bc8e6",
+        "mild-eval.json": "eb8dd5083e18dd9221c13957c6d9ff877dd5261ac92cab4dc8a9aaeb2292fc4c",
+        "aggressive-eval.json": "19213a6e80e3a74935906ba9468db16b0b9c978ce8bde6989f02f39fbaae8d01",
+        "warmstart-validation.json": "10c58494b2495ead1e01e3b186bb86af401bc50d742b22fb5a9488ccada1a331"
+      }
+    },
+    "trot-4-dr-aggressive": {
+      "passed": true,
+      "steps": 30105600,
+      "nominal": {
+        "survived": 8,
+        "trials": 8,
+        "moving_vx_rmse": 0.027631160414106456,
+        "all_vx_rmse": 0.02463538860733663,
+        "yaw_bias": 0.021521300942355038,
+        "yaw_rms": 0.08841838685630556,
+        "pattern": 0.5068333333333334,
+        "min_stance": 0.5264900662251656
+      },
+      "max_onnx_target_error_rad": 3.46451997756958e-07,
+      "sha256": {
+        "latest.pkl": "0cb33c3ebd5a01aaceac4572dea8d2a3ccd5d7c5355ffc42559c53b8e37aea26",
+        "actor.onnx": "652a4155d0327eb2a9d79ca2fa55b1cb8d3b889510253104a357888c9dd5b60d",
+        "actor.json": "95328d63883fe5d532cdc90050d67d73f900518a7898e3b162ef58cc68a5825e",
+        "config.json": "c26a38b0faf437118f83410f125139b2b8f42cae1662e0aea049123018320f8b",
+        "metrics.jsonl": "4255914649dc1163ca461f6d27b7404fcb0fb93ab60f49aaeb6bb3a6b1570945",
+        "native-eval.json": "1937a417f7db3d05679645b66903ed792d731dfa6398cc6ffeed029b2d76b965",
+        "pendulum.json": "c4c614495d8b9ab4a01be6616882da2d0ecefe18e009fc95aafc9b8cd5cacfb7",
+        "randomization.json": "1ebb61d9708088269049cb9ccef4610084b70a24eb7a965a6e0fdb04c8419504",
+        "training-domains.npz": "3ec739b3d66d3fbfffda426d634a7973904483d828f90db463ffbe05bd47066f",
+        "evaluation-domains.npz": "5d5c90f15e5b6a89e1e05198a37ef07440ab66a6920e7b131e4faf3e2ac25057",
+        "mild-eval.json": "63a0bad24492389e2552de3a18f2c42cc00bfa5c8ae46a4a52a23e734f7d9144",
+        "aggressive-eval.json": "9ce9eab98c89d36540ef6f54ba0a504c10eb96b3e4ef70792a1e7fa6b8031e65",
+        "warmstart-validation.json": "c6ddc6fc2fedaabf5f93644894435f96e6a1f2a802b0e266acff7241f9947cc2"
+      }
+    }
+  },
+  "paired_domains_verified": true,
+  "new_training_transitions": 75264000,
+  "new_final_native_trials": 808,
+  "reference_sha256": {
+    "mild-eval.json": "2e49952838cea6980806365c5c85b85735d20aa991d7fbbacda43df260080c41",
+    "aggressive-eval.json": "f59e7c600beb17b331aa9f748a7c26297a394e08b0462dd4f133557bb996664e"
+  },
+  "status": "passed"
+}

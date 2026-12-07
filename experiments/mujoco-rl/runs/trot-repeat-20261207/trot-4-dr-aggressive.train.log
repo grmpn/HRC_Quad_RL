@@ -1,0 +1,41 @@
+Failed to import warp: No module named 'warp'
+Failed to import mujoco_warp: No module named 'warp'
+Warm start: using the checkpoint's task, physics, and networks; optimizer restarts.
+Devices: [CudaDevice(id=0)]
+Run: /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive
+Preparing 512 physical domains and 64 held-out evaluation domains...
+Rigid-leg natural frequency: 0.7693 Hz; domain randomization: True.
+Actor 67 / critic 223 inputs; 4 actions; 10 physics substeps per action.
+{"steps": 15052800, "wall_seconds": 159.026, "eval/episode_reward": 22.8143, "eval/avg_episode_length": 498.1562}
+Saved 15,052,800 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+Saved 16,056,320 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 16056320, "wall_seconds": 430.2825, "training/sps": 5674.116, "eval/episode_reward": 23.3349, "eval/avg_episode_length": 500.0}
+Saved 17,059,840 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 17059840, "wall_seconds": 612.6847, "training/sps": 6064.587, "eval/episode_reward": 23.4792, "eval/avg_episode_length": 500.0}
+Saved 18,063,360 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 18063360, "wall_seconds": 720.1906, "training/sps": 10997.8695, "eval/episode_reward": 23.5226, "eval/avg_episode_length": 500.0}
+Saved 19,066,880 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 19066880, "wall_seconds": 829.0704, "training/sps": 10928.0093, "eval/episode_reward": 23.4741, "eval/avg_episode_length": 500.0}
+Saved 20,070,400 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 20070400, "wall_seconds": 937.7086, "training/sps": 10886.2527, "eval/episode_reward": 23.314, "eval/avg_episode_length": 500.0}
+Saved 21,073,920 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 21073920, "wall_seconds": 1042.9618, "training/sps": 11318.9903, "eval/episode_reward": 23.4194, "eval/avg_episode_length": 500.0}
+Saved 22,077,440 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 22077440, "wall_seconds": 1151.6255, "training/sps": 10926.7449, "eval/episode_reward": 23.8031, "eval/avg_episode_length": 500.0}
+Saved 23,080,960 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 23080960, "wall_seconds": 1262.9987, "training/sps": 10618.6923, "eval/episode_reward": 23.8422, "eval/avg_episode_length": 500.0}
+Saved 24,084,480 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 24084480, "wall_seconds": 1374.5739, "training/sps": 10647.9404, "eval/episode_reward": 23.5344, "eval/avg_episode_length": 500.0}
+Saved 25,088,000 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 25088000, "wall_seconds": 1484.1157, "training/sps": 10828.4913, "eval/episode_reward": 23.6873, "eval/avg_episode_length": 500.0}
+Saved 26,091,520 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 26091520, "wall_seconds": 1596.6313, "training/sps": 10508.1151, "eval/episode_reward": 23.7776, "eval/avg_episode_length": 500.0}
+Saved 27,095,040 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 27095040, "wall_seconds": 1705.0669, "training/sps": 10810.3335, "eval/episode_reward": 23.7559, "eval/avg_episode_length": 500.0}
+Saved 28,098,560 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 28098560, "wall_seconds": 1814.6155, "training/sps": 10916.5472, "eval/episode_reward": 23.1241, "eval/avg_episode_length": 500.0}
+Saved 29,102,080 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 29102080, "wall_seconds": 1926.04, "training/sps": 10774.3832, "eval/episode_reward": 23.7999, "eval/avg_episode_length": 500.0}
+Saved 30,105,600 steps -> /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl
+{"steps": 30105600, "wall_seconds": 2036.3174, "training/sps": 10635.2203, "eval/episode_reward": 24.0386, "eval/avg_episode_length": 500.0}
+Training finished. Play with: .venv/bin/python experiments/mujoco-rl/play.py /home/rainb/dev/HRC_Quad_RL/experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl

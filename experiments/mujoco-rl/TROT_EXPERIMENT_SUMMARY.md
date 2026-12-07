@@ -1,6 +1,6 @@
 # Trot-4 duty-factor and randomization experiments
 
-Updated 2026-12-07 07:30 UTC; suite **running**.
+Updated 2026-12-07 08:15 UTC; suite **complete**.
 
 Three fresh nominal policies use duty factors 0.55, 0.65, and 0.60, all with seed 1. The original duty-0.60 policy used seed 0. Each fresh run requests 15M transitions. The mild and aggressive DR branches independently warm-start the original 15,052,800-step trot-4 policy and each request 15M additional transitions, with seed/domain seed 1 and learning rate 1e-4. PPO rounds budgets to complete batches. Optimizers restart for fine-tuning.
 
@@ -18,7 +18,7 @@ Records: [suite.json](runs/trot-repeat-20261207/suite.json). Baseline: [original
 | trot-4-duty065 | 0.65 | nominal | complete | 15,052,800 | 15,052,800 | 27.69 |
 | trot-4-duty060 | 0.60 | nominal | complete | 15,052,800 | 15,052,800 | 24.77 |
 | trot-4-dr-mild | 0.60 | mild | complete | 30,105,600 | 15,052,800 | 31.58 |
-| trot-4-dr-aggressive | 0.60 | aggressive | training | pending | pending | pending |
+| trot-4-dr-aggressive | 0.60 | aggressive | complete | 30,105,600 | 15,052,800 | 33.94 |
 
 PPO timing includes compilation and GPU evaluation, excluding physical-model pool setup and native tests.
 
@@ -59,23 +59,31 @@ Every trial requests 20 seconds: stand, ±0.075, ±0.15, ±0.30 m/s, and stop/fo
 | trot-4-duty065 | 8/8 | 0.03406 | 0.02434 | 0.11278 | 53.35 | 58.32 | [JSON](runs/trot-repeat-20261207/trot-4-duty065/native-eval.json) |
 | trot-4-duty060 | 8/8 | 0.02271 | 0.01144 | 0.06453 | 62.68 | 75.83 | [JSON](runs/trot-repeat-20261207/trot-4-duty060/native-eval.json) |
 | trot-4-dr-mild | 8/8 | 0.02569 | 0.00966 | 0.06548 | 61.05 | 75.88 | [JSON](runs/trot-repeat-20261207/trot-4-dr-mild/native-eval.json) |
-| trot-4-dr-aggressive | pending | — | — | — | — | — | — |
+| trot-4-dr-aggressive | 8/8 | 0.02763 | 0.02152 | 0.08842 | 50.68 | 52.65 | [JSON](runs/trot-repeat-20261207/trot-4-dr-aggressive/native-eval.json) |
 
 ### Mild conditions
 
 | Policy | Survived | Moving vx RMSE | Mean absolute avg yaw | Mean yaw RMS | Full-pattern % | Minimum stance recall % | Data |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| original-trot-4 | pending | — | — | — | — | — | — |
+| original-trot-4 | 123/128 | 0.05652 | 0.02323 | 0.11265 | 45.47 | 3.33 | [JSON](runs/trot-repeat-20261207/reference/mild-eval.json) |
 | trot-4-dr-mild | 128/128 | 0.03084 | 0.01569 | 0.07684 | 56.10 | 60.47 | [JSON](runs/trot-repeat-20261207/trot-4-dr-mild/mild-eval.json) |
-| trot-4-dr-aggressive | pending | — | — | — | — | — | — |
+| trot-4-dr-aggressive | 128/128 | 0.03555 | 0.01921 | 0.09698 | 48.98 | 18.38 | [JSON](runs/trot-repeat-20261207/trot-4-dr-aggressive/mild-eval.json) |
+
+trot-4-dr-mild: paired full-duration vx RMSE **0.04310 → 0.02737 m/s** over 123 shared surviving trials; 5 recovered failures and 0 survival regressions.
+
+trot-4-dr-aggressive: paired full-duration vx RMSE **0.04310 → 0.02980 m/s** over 123 shared surviving trials; 5 recovered failures and 0 survival regressions.
 
 ### Aggressive conditions
 
 | Policy | Survived | Moving vx RMSE | Mean absolute avg yaw | Mean yaw RMS | Full-pattern % | Minimum stance recall % | Data |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| original-trot-4 | pending | — | — | — | — | — | — |
+| original-trot-4 | 112/128 | 0.09704 | 0.03454 | 0.18479 | 34.60 | 0.00 | [JSON](runs/trot-repeat-20261207/reference/aggressive-eval.json) |
 | trot-4-dr-mild | 124/128 | 0.06137 | 0.02423 | 0.12107 | 43.15 | 31.58 | [JSON](runs/trot-repeat-20261207/trot-4-dr-mild/aggressive-eval.json) |
-| trot-4-dr-aggressive | pending | — | — | — | — | — | — |
+| trot-4-dr-aggressive | 127/128 | 0.05562 | 0.02489 | 0.12197 | 42.84 | 30.63 | [JSON](runs/trot-repeat-20261207/trot-4-dr-aggressive/aggressive-eval.json) |
+
+trot-4-dr-mild: paired full-duration vx RMSE **0.06397 → 0.04784 m/s** over 112 shared surviving trials; 12 recovered failures and 0 survival regressions.
+
+trot-4-dr-aggressive: paired full-duration vx RMSE **0.06397 → 0.04132 m/s** over 112 shared surviving trials; 15 recovered failures and 0 survival regressions.
 
 ### original-trot-4: nominal commands
 
@@ -152,6 +160,21 @@ Foot order: 1 rear right, 2 front right, 3 front left, 4 rear left.
 
 Foot order: 1 rear right, 2 front right, 3 front left, 4 rear left.
 
+### trot-4-dr-aggressive: nominal commands
+
+| Command | Avg vx | vx RMSE | Avg vy | Avg yaw | Yaw RMS | Foot 1 % | Foot 2 % | Foot 3 % | Foot 4 % | Pattern % | Duration / result |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| +0.000 | +0.0013 | 0.0060 | -0.0000 | +0.0002 | 0.0026 | 100.0 | 99.9 | 99.9 | 100.0 | 99.9 | 20.00 s / completed |
+| +0.075 | +0.0708 | 0.0231 | +0.0000 | +0.0004 | 0.0417 | 51.4 | 64.2 | 69.5 | 51.7 | 66.0 | 20.00 s / completed |
+| -0.075 | -0.0770 | 0.0240 | -0.0006 | +0.0078 | 0.0399 | 45.9 | 82.9 | 82.9 | 58.3 | 34.7 | 20.00 s / completed |
+| +0.150 | +0.1505 | 0.0295 | +0.0019 | -0.0070 | 0.0854 | 47.1 | 63.2 | 61.5 | 53.2 | 62.5 | 20.00 s / completed |
+| -0.150 | -0.1589 | 0.0323 | -0.0029 | +0.0452 | 0.1004 | 40.5 | 74.7 | 64.7 | 58.7 | 52.0 | 20.00 s / completed |
+| +0.300 | +0.2928 | 0.0244 | +0.0036 | -0.0060 | 0.1418 | 57.1 | 49.7 | 50.9 | 69.8 | 30.8 | 20.00 s / completed |
+| -0.300 | -0.3021 | 0.0325 | -0.0021 | +0.0627 | 0.1213 | 43.8 | 63.0 | 55.4 | 46.6 | 58.1 | 20.00 s / completed |
+| switch | -0.0010 | 0.0253 | -0.0004 | +0.0093 | 0.0607 | 78.9 | 86.2 | 86.6 | 80.6 | 81.0 | 20.00 s / completed |
+
+Foot order: 1 rear right, 2 front right, 3 front left, 4 rear left.
+
 ## Findings
 
 The nominal repeat supports the original trot result. Duty 0.60 with seed 1
@@ -177,15 +200,104 @@ new 0.60 run is strongest on steady moving commands, while 0.55 is the more
 balanced new nominal candidate when stopping matters. The original checkpoint
 remains the common starting point for both DR branches as specified.
 
-Mild DR preserves nominal tracking (moving RMSE 0.02569 m/s; 8/8 survival).
-It completes 128/128 mild-domain trials (moving RMSE 0.03084 m/s) and 124/128
-aggressive-domain trials (0.06137 m/s). All four aggressive-test failures occur
-at +0.30 m/s, on seeds 20002, 20003, 20005, and 20009. Failed-trial averages stop
-at the fall, so use the paired full-duration comparisons once available.
+Both DR branches completed 15,052,800 additional transitions. Their held-out
+survival results are:
 
-The aggressive fine-tune and the original policy's paired robustness evaluations
-are still pending.
+| Evaluation profile | Original | Mild DR | Aggressive DR |
+| --- | ---: | ---: | ---: |
+| Mild | 123/128 | 128/128 | 128/128 |
+| Aggressive | 112/128 | 124/128 | 127/128 |
+
+Paired full-duration comparisons confirm tracking gains without relying on
+shortened failed trials. On the 123 mild-domain trials all policies completed,
+all-command vx RMSE fell from 0.04310 m/s to 0.02737 with mild DR (36.5% lower)
+and 0.02980 with aggressive DR (30.9% lower). On the 112 shared surviving
+aggressive-domain trials, it fell from 0.06397 to 0.04784 (25.2% lower) and
+0.04132 (35.4% lower), respectively. Neither fine-tune introduced a survival
+regression relative to the original on either sampled test distribution.
+
+Mild DR is the better default for nominal/mild conditions in this comparison:
+its moving RMSE is 0.02569 nominal and 0.03084 on mild domains, versus
+0.02763 and 0.03555 for aggressive DR. It also retains stronger nominal contact
+timing (61.05% whole-pattern match versus 50.68%) and lower yaw RMS
+(0.06548 versus 0.08842 rad/s).
+
+Aggressive DR is preferable when the broader friction/calibration uncertainties
+are relevant. On aggressive domains it reduces moving RMSE from mild DR’s
+0.06137 to 0.05562 m/s and recovers three of its four failed trials. Restricting
+the comparison to their 124 shared surviving trials, all-command RMSE improves
+from 0.04903 to 0.04340 m/s (11.5%). On mild domains it instead increases
+all-command RMSE by 9.9%. This is a robustness tradeoff, not a uniform improvement.
+
+The remaining failure is +0.30 m/s on aggressive seed 20009. The original falls
+at 1.80 s, mild DR at 4.22 s, and aggressive DR at 13.14 s; none completes the
+20-second trial. The stronger profile changes several uncertainties together,
+so this experiment does not isolate the effects of friction and encoder offsets.
+These are simulation results within the stated distributions, not hardware validation.
+
+### Learning speed of the nominal policies
+
+Moving-command RMSE in m/s; every intermediate trial here survived. Sources
+and hashes are retained in `runs/trot-repeat-20261207/learning-curve.json`,
+along with the underlying intermediate native evaluations.
+
+| Policy | 5,017,600 steps | 10,035,200 steps | 15,052,800 steps |
+| --- | ---: | ---: | ---: |
+| original-trot-4 | 0.13575 | 0.06736 | 0.02622 |
+| trot-4-duty055 | 0.05746 | 0.04286 | 0.02776 |
+| trot-4-duty065 | 0.06634 | 0.04421 | 0.03406 |
+| trot-4-duty060 | 0.06855 | 0.03582 | 0.02271 |
+
+### Mild domains by command
+
+Each entry uses the same 16 domain seeds. RMSE averages include trials that
+end at a fall; consult the paired full-duration comparison above for a
+duration-controlled estimate. Units are m/s.
+
+| Command | Original survived | Mild DR survived | Aggressive DR survived | Original RMSE | Mild DR RMSE | Aggressive DR RMSE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| +0.000 | 16/16 | 16/16 | 16/16 | 0.00473 | 0.00997 | 0.00529 |
+| +0.075 | 16/16 | 16/16 | 16/16 | 0.03577 | 0.02322 | 0.02637 |
+| -0.075 | 16/16 | 16/16 | 16/16 | 0.03725 | 0.02598 | 0.02732 |
+| +0.150 | 16/16 | 16/16 | 16/16 | 0.04601 | 0.02695 | 0.03634 |
+| -0.150 | 15/16 | 16/16 | 16/16 | 0.05008 | 0.03070 | 0.03651 |
+| +0.300 | 13/16 | 16/16 | 16/16 | 0.08718 | 0.03436 | 0.03904 |
+| -0.300 | 15/16 | 16/16 | 16/16 | 0.08286 | 0.04380 | 0.04773 |
+| switch | 16/16 | 16/16 | 16/16 | 0.03687 | 0.02854 | 0.02699 |
+
+### Aggressive domains by command
+
+Each entry uses the same 16 domain seeds. RMSE averages include trials that
+end at a fall; consult the paired full-duration comparison above for a
+duration-controlled estimate. Units are m/s.
+
+| Command | Original survived | Mild DR survived | Aggressive DR survived | Original RMSE | Mild DR RMSE | Aggressive DR RMSE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| +0.000 | 16/16 | 16/16 | 16/16 | 0.00828 | 0.01149 | 0.00789 |
+| +0.075 | 15/16 | 16/16 | 16/16 | 0.05105 | 0.03033 | 0.03263 |
+| -0.075 | 15/16 | 16/16 | 16/16 | 0.06903 | 0.04083 | 0.03840 |
+| +0.150 | 13/16 | 16/16 | 16/16 | 0.08509 | 0.04121 | 0.04474 |
+| -0.150 | 14/16 | 16/16 | 16/16 | 0.09153 | 0.06211 | 0.04923 |
+| +0.300 | 11/16 | 12/16 | 15/16 | 0.14584 | 0.09961 | 0.09872 |
+| -0.300 | 13/16 | 16/16 | 16/16 | 0.13972 | 0.09414 | 0.07003 |
+| switch | 15/16 | 16/16 | 16/16 | 0.05966 | 0.04171 | 0.03380 |
+
+### Playback
+
+From the repository root, the duty-0.55 policy is:
+
+```bash
+.venv/bin/python experiments/mujoco-rl/play.py experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-duty055/latest.pkl
+```
+
+Replace `trot-4-duty055` with `trot-4-duty065`, `trot-4-duty060`,
+`trot-4-dr-mild`, or `trot-4-dr-aggressive` for the other policies.
+Add `--randomized --domain-seed 20001` to use a DR policy’s saved profile.
+For a paired stress test of any policy, also pass `--domain-profile aggressive`.
+W/S adjust speed, Space stops, R resets, and Esc closes the viewer.
 
 ![comparison](runs/trot-repeat-20261207/comparison.png)
 
 ![robustness](runs/trot-repeat-20261207/robustness.png)
+
+Artifact checks: [validation.json](runs/trot-repeat-20261207/validation.json).
