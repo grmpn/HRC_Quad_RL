@@ -1,6 +1,6 @@
 # Master locomotion experiment summary
 
-Updated 2026-12-07 01:01 UTC.
+Updated 2026-12-07 01:28 UTC.
 
 The current comparison trains seven fresh policies on the 3.9 kg hardware model, with no domain randomization and 15 million requested transitions per policy. Each uses the phase-aware actor, forward tracking, lateral/yaw penalties, and explicit stance/swing contact reward. PPO rounds the budget to full batches.
 
@@ -16,8 +16,8 @@ Foot order: **1 rear right, 2 front right, 3 front left, 4 rear left**. Contact 
 | bound-4 | 4 | complete | 15,052,800 | 8/8 |
 | pace-4 | 4 | complete | 15,052,800 | 8/8 |
 | walk-4 | 4 | complete | 15,052,800 | 8/8 |
-| trot-2 | 2 | training | — | pending |
-| bound-2 | 2 | pending | — | pending |
+| trot-2 | 2 | complete | 15,052,800 | 8/8 |
+| bound-2 | 2 | training | — | pending |
 | pace-2 | 2 | pending | — | pending |
 
 Suite records: [suite.json](runs/gaits-20261206/suite.json). Results below appear only after native evaluation completes.
@@ -136,7 +136,31 @@ Stance recall is the percentage of scheduled stance samples actually loaded; ful
 
 ## trot-2
 
-Pending training and native evaluation.
+15,052,800 saved transitions. Source: [native evaluation](runs/gaits-20261206/trot-2/native-eval.json). Checkpoint: [latest.pkl](runs/gaits-20261206/trot-2/latest.pkl).
+
+| Command vx | Avg vx | vx RMSE | Avg vy | Avg yaw | Yaw RMS | Foot 1 % | Foot 2 % | Foot 3 % | Foot 4 % | Time / result |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| +0.000 | +0.0006 | 0.0078 | +0.0003 | -0.0015 | 0.0342 | 99.6 | 99.4 | 99.7 | 98.7 | 20.00 s / completed |
+| +0.075 | +0.0665 | 0.0375 | -0.0001 | +0.0102 | 0.0747 | 55.7 | 53.7 | 68.1 | 68.1 | 20.00 s / completed |
+| -0.075 | -0.0322 | 0.0716 | +0.0003 | -0.0101 | 0.0423 | 69.7 | 88.2 | 95.3 | 54.2 | 20.00 s / completed |
+| +0.150 | +0.1616 | 0.0300 | -0.0005 | +0.0124 | 0.1189 | 53.0 | 44.6 | 59.1 | 67.9 | 20.00 s / completed |
+| -0.150 | -0.1194 | 0.0444 | +0.0022 | +0.0015 | 0.0880 | 55.1 | 63.8 | 77.2 | 46.1 | 20.00 s / completed |
+| +0.300 | +0.2728 | 0.0449 | +0.0056 | -0.0036 | 0.3121 | 42.4 | 49.6 | 51.9 | 67.3 | 20.00 s / completed |
+| -0.300 | -0.2519 | 0.0730 | -0.0041 | +0.0357 | 0.1807 | 49.1 | 55.1 | 61.7 | 39.0 | 20.00 s / completed |
+| switch | +0.0068 | 0.0439 | -0.0001 | +0.0005 | 0.0878 | 81.7 | 83.1 | 87.2 | 80.8 | 20.00 s / completed |
+
+Stance recall is the percentage of scheduled stance samples actually loaded; full-pattern match requires all four feet to match their desired contact state in the same sample.
+
+| Command vx | Stance recall foot 1 % | Foot 2 % | Foot 3 % | Foot 4 % | Full-pattern match % |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| +0.000 | 99.6 | 99.4 | 99.7 | 98.7 | 98.6 |
+| +0.075 | 87.9 | 84.7 | 92.6 | 86.8 | 55.4 |
+| -0.075 | 95.2 | 99.0 | 99.4 | 88.4 | 27.0 |
+| +0.150 | 88.2 | 73.8 | 92.8 | 84.9 | 59.5 |
+| -0.150 | 91.0 | 89.7 | 87.5 | 76.6 | 45.1 |
+| +0.300 | 68.4 | 82.1 | 84.9 | 71.0 | 44.1 |
+| -0.300 | 78.0 | 78.6 | 68.5 | 62.8 | 36.8 |
+| switch | 95.0 | 95.0 | 96.2 | 91.5 | 76.9 |
 
 ## bound-2
 
