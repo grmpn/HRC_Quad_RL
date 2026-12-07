@@ -1,0 +1,6 @@
+{
+  "initial_steps": 15052800,
+  "actor_and_normalizer_unchanged": true,
+  "critic_exact_zero_expansion": true,
+  "profile": "mild"
+}

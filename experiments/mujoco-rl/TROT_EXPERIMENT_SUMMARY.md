@@ -1,6 +1,6 @@
 # Trot-4 duty-factor and randomization experiments
 
-Updated 2026-12-07 06:53 UTC; suite **running**.
+Updated 2026-12-07 07:30 UTC; suite **running**.
 
 Three fresh nominal policies use duty factors 0.55, 0.65, and 0.60, all with seed 1. The original duty-0.60 policy used seed 0. Each fresh run requests 15M transitions. The mild and aggressive DR branches independently warm-start the original 15,052,800-step trot-4 policy and each request 15M additional transitions, with seed/domain seed 1 and learning rate 1e-4. PPO rounds budgets to complete batches. Optimizers restart for fine-tuning.
 
@@ -17,8 +17,8 @@ Records: [suite.json](runs/trot-repeat-20261207/suite.json). Baseline: [original
 | trot-4-duty055 | 0.55 | nominal | complete | 15,052,800 | 15,052,800 | 27.54 |
 | trot-4-duty065 | 0.65 | nominal | complete | 15,052,800 | 15,052,800 | 27.69 |
 | trot-4-duty060 | 0.60 | nominal | complete | 15,052,800 | 15,052,800 | 24.77 |
-| trot-4-dr-mild | 0.60 | mild | training | pending | pending | pending |
-| trot-4-dr-aggressive | 0.60 | aggressive | pending | pending | pending | pending |
+| trot-4-dr-mild | 0.60 | mild | complete | 30,105,600 | 15,052,800 | 31.58 |
+| trot-4-dr-aggressive | 0.60 | aggressive | training | pending | pending | pending |
 
 PPO timing includes compilation and GPU evaluation, excluding physical-model pool setup and native tests.
 
@@ -58,7 +58,7 @@ Every trial requests 20 seconds: stand, ±0.075, ±0.15, ±0.30 m/s, and stop/fo
 | trot-4-duty055 | 8/8 | 0.02776 | 0.01092 | 0.07574 | 61.02 | 77.38 | [JSON](runs/trot-repeat-20261207/trot-4-duty055/native-eval.json) |
 | trot-4-duty065 | 8/8 | 0.03406 | 0.02434 | 0.11278 | 53.35 | 58.32 | [JSON](runs/trot-repeat-20261207/trot-4-duty065/native-eval.json) |
 | trot-4-duty060 | 8/8 | 0.02271 | 0.01144 | 0.06453 | 62.68 | 75.83 | [JSON](runs/trot-repeat-20261207/trot-4-duty060/native-eval.json) |
-| trot-4-dr-mild | pending | — | — | — | — | — | — |
+| trot-4-dr-mild | 8/8 | 0.02569 | 0.00966 | 0.06548 | 61.05 | 75.88 | [JSON](runs/trot-repeat-20261207/trot-4-dr-mild/native-eval.json) |
 | trot-4-dr-aggressive | pending | — | — | — | — | — | — |
 
 ### Mild conditions
@@ -66,7 +66,7 @@ Every trial requests 20 seconds: stand, ±0.075, ±0.15, ±0.30 m/s, and stop/fo
 | Policy | Survived | Moving vx RMSE | Mean absolute avg yaw | Mean yaw RMS | Full-pattern % | Minimum stance recall % | Data |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | original-trot-4 | pending | — | — | — | — | — | — |
-| trot-4-dr-mild | pending | — | — | — | — | — | — |
+| trot-4-dr-mild | 128/128 | 0.03084 | 0.01569 | 0.07684 | 56.10 | 60.47 | [JSON](runs/trot-repeat-20261207/trot-4-dr-mild/mild-eval.json) |
 | trot-4-dr-aggressive | pending | — | — | — | — | — | — |
 
 ### Aggressive conditions
@@ -74,7 +74,7 @@ Every trial requests 20 seconds: stand, ±0.075, ±0.15, ±0.30 m/s, and stop/fo
 | Policy | Survived | Moving vx RMSE | Mean absolute avg yaw | Mean yaw RMS | Full-pattern % | Minimum stance recall % | Data |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
 | original-trot-4 | pending | — | — | — | — | — | — |
-| trot-4-dr-mild | pending | — | — | — | — | — | — |
+| trot-4-dr-mild | 124/128 | 0.06137 | 0.02423 | 0.12107 | 43.15 | 31.58 | [JSON](runs/trot-repeat-20261207/trot-4-dr-mild/aggressive-eval.json) |
 | trot-4-dr-aggressive | pending | — | — | — | — | — | — |
 
 ### original-trot-4: nominal commands
@@ -137,6 +137,21 @@ Foot order: 1 rear right, 2 front right, 3 front left, 4 rear left.
 
 Foot order: 1 rear right, 2 front right, 3 front left, 4 rear left.
 
+### trot-4-dr-mild: nominal commands
+
+| Command | Avg vx | vx RMSE | Avg vy | Avg yaw | Yaw RMS | Foot 1 % | Foot 2 % | Foot 3 % | Foot 4 % | Pattern % | Duration / result |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| +0.000 | +0.0018 | 0.0115 | -0.0002 | -0.0048 | 0.0173 | 100.0 | 99.7 | 99.9 | 100.0 | 99.7 | 20.00 s / completed |
+| +0.075 | +0.0724 | 0.0211 | -0.0000 | -0.0003 | 0.0336 | 56.7 | 62.7 | 70.3 | 54.0 | 61.7 | 20.00 s / completed |
+| -0.075 | -0.0717 | 0.0209 | +0.0003 | +0.0023 | 0.0289 | 52.5 | 78.1 | 83.5 | 57.4 | 48.2 | 20.00 s / completed |
+| +0.150 | +0.1558 | 0.0247 | -0.0001 | -0.0110 | 0.0585 | 48.3 | 62.4 | 61.7 | 51.4 | 63.8 | 20.00 s / completed |
+| -0.150 | -0.1509 | 0.0226 | -0.0012 | +0.0137 | 0.0674 | 48.2 | 67.9 | 72.8 | 49.7 | 58.6 | 20.00 s / completed |
+| +0.300 | +0.3087 | 0.0260 | +0.0020 | -0.0129 | 0.0915 | 52.9 | 53.5 | 50.5 | 50.6 | 73.9 | 20.00 s / completed |
+| -0.300 | -0.2947 | 0.0387 | -0.0024 | +0.0178 | 0.1130 | 48.5 | 60.8 | 61.9 | 45.3 | 60.1 | 20.00 s / completed |
+| switch | +0.0015 | 0.0263 | -0.0005 | -0.0121 | 0.0614 | 79.7 | 86.5 | 87.6 | 79.1 | 81.8 | 20.00 s / completed |
+
+Foot order: 1 rear right, 2 front right, 3 front left, 4 rear left.
+
 ## Findings
 
 The nominal repeat supports the original trot result. Duty 0.60 with seed 1
@@ -162,7 +177,14 @@ new 0.60 run is strongest on steady moving commands, while 0.55 is the more
 balanced new nominal candidate when stopping matters. The original checkpoint
 remains the common starting point for both DR branches as specified.
 
-The randomized fine-tunes and paired robustness comparisons are still pending.
+Mild DR preserves nominal tracking (moving RMSE 0.02569 m/s; 8/8 survival).
+It completes 128/128 mild-domain trials (moving RMSE 0.03084 m/s) and 124/128
+aggressive-domain trials (0.06137 m/s). All four aggressive-test failures occur
+at +0.30 m/s, on seeds 20002, 20003, 20005, and 20009. Failed-trial averages stop
+at the fall, so use the paired full-duration comparisons once available.
+
+The aggressive fine-tune and the original policy's paired robustness evaluations
+are still pending.
 
 ![comparison](runs/trot-repeat-20261207/comparison.png)
 

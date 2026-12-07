@@ -21,4 +21,11 @@ new 0.60 run is strongest on steady moving commands, while 0.55 is the more
 balanced new nominal candidate when stopping matters. The original checkpoint
 remains the common starting point for both DR branches as specified.
 
-The randomized fine-tunes and paired robustness comparisons are still pending.
+Mild DR preserves nominal tracking (moving RMSE 0.02569 m/s; 8/8 survival).
+It completes 128/128 mild-domain trials (moving RMSE 0.03084 m/s) and 124/128
+aggressive-domain trials (0.06137 m/s). All four aggressive-test failures occur
+at +0.30 m/s, on seeds 20002, 20003, 20005, and 20009. Failed-trial averages stop
+at the fall, so use the paired full-duration comparisons once available.
+
+The aggressive fine-tune and the original policy's paired robustness evaluations
+are still pending.
