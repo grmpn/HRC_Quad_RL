@@ -113,6 +113,8 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_s
     result["target_slew"] = {
         "control_dt": config.control_dt,
         "samples_per_hip": len(slew),
+        "mean_rad_s": slew.mean(axis=0).tolist() if len(slew) else None,
+        "std_rad_s": slew.std(axis=0).tolist() if len(slew) else None,
         "peak_rad_s": slew.max(axis=0).tolist() if len(slew) else None,
         "p99_rad_s": np.percentile(slew, 99, axis=0).tolist() if len(slew) else None,
         "above_2_rad_s_samples": (slew > 2.).sum(axis=0).tolist(),

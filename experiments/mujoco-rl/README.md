@@ -461,7 +461,8 @@ only the actor and its statistics. The evaluator checks stationary, ±0.075,
 ±0.15, ±0.3 m/s and command switching, including ONNX parity on actual rollouts.
 It reports survival, tracking, contact fractions/forces, torque peaks, and the
 dominant hip-motion frequency (an FFT diagnostic, not a footfall measurement).
-It also reports per-hip peak and 99th-percentile target slew as
+It also reports per-hip mean, population standard deviation, peak, and
+99th-percentile target slew as
 `abs(target[t] - target[t-1]) / control_dt`, with the initial jump from the
 reset's zero target listed separately. Counts above 2 rad/s help compare with
 the ROS target limiter; these are command changes, not motor velocities.
@@ -472,6 +473,9 @@ and aggressive conditions; [per-trial measurements](analyses/slew-20261208/trial
 retain startup, peak events, and percentile measurements. Observed maxima are
 finite-test estimates; the ±0.5 rad output range gives a conservative 50 rad/s
 bound on consecutive 20 ms target differences.
+The [pooled slew statistics](analyses/slew-20261208/statistics.json) give mean
+and population standard deviation across all hip updates, including startup,
+with separate moving-command and per-command results.
 
 `onnx_policy.MotorPolicy` maintains history and returns targets using only NumPy
 and ONNX Runtime. Call it once per 20 ms with four `position`, `velocity`, and
