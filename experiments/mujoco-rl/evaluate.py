@@ -33,6 +33,7 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_s
     if onnx_policy:
         onnx_policy.reset()
     velocities, errors, forces, positions, frequencies, command_trace, torques = [], [], [], [], [], [], []
+    target_trace, hip_speeds = [], []
     max_difference = 0.
     fallen = False
     phase = 0.
@@ -49,6 +50,7 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_s
             history[0] = frame
         action = np.asarray(policy({"actor": actor_observation(history, phase, config)}, jax.random.PRNGKey(0))[0])
         targets = action_targets(action, model, config)
+        target_trace.append(targets.copy())
         if onnx_policy:
             other = onnx_policy(frame[:4], frame[4:8], frame[8:12], forward)
             np.testing.assert_allclose(other, targets, atol=2e-5, rtol=2e-5)
@@ -78,6 +80,7 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_s
         errors.append(error)
         forces.append(foot_force)
         positions.append(data.qpos[7::2].copy())
+        hip_speeds.append(np.abs(data.qvel[6::2]).copy())
         torques.append(data.actuator_force.copy())
         frequencies.append(float(schedule(0., forward, natural_hz, config)[0]))
         command_trace.append(float(forward))
@@ -102,6 +105,26 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_s
               "dominant_hip_frequency_hz": bins[spectrum.argmax(axis=0)].tolist(),
               "max_onnx_target_error_rad": max_difference if onnx_policy else None,
               "segments": []}
+    # Finite differences of commands at 50 Hz, not physical motor velocities.
+    # Keep the initial jump from the reset's zero target separate from policy-to-policy changes.
+    targets = np.asarray(target_trace, dtype=np.float64)
+    slew = np.abs(np.diff(targets, axis=0)) / config.control_dt
+    peak_index = np.unravel_index(slew.argmax(), slew.shape) if len(slew) else None
+    result["target_slew"] = {
+        "control_dt": config.control_dt,
+        "samples_per_hip": len(slew),
+        "peak_rad_s": slew.max(axis=0).tolist() if len(slew) else None,
+        "p99_rad_s": np.percentile(slew, 99, axis=0).tolist() if len(slew) else None,
+        "above_2_rad_s_samples": (slew > 2.).sum(axis=0).tolist(),
+        "startup_from_zero_rad_s": (np.abs(targets[0]) / config.control_dt).tolist(),
+        "peak_event": None if peak_index is None else {
+            "leg": int(peak_index[1]) + 1,
+            "time_seconds": float((peak_index[0] + 1) * config.control_dt),
+            "previous_target_rad": float(targets[peak_index]),
+            "target_rad": float(targets[peak_index[0] + 1, peak_index[1]]),
+        },
+    }
+    result["peak_hip_velocity_rad_s"] = np.max(hip_speeds, axis=0).tolist()
     desired = np.asarray(desired)
     loaded = forces > 1.
     matches = loaded == desired

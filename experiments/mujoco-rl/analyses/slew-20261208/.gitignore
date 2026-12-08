@@ -1,0 +1,6 @@
+# Full evaluator output remains local; compact metrics and provenance are tracked.
+*-nominal.json
+*-mild.json
+*-aggressive.json
+*.log
+*.command.json

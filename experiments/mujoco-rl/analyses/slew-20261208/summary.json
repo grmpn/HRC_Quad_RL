@@ -1,0 +1,872 @@
+{
+  "date": "2026-12-08",
+  "definition": "abs(q_target[t] - q_target[t-1]) / 0.02, output-side joint rad/s; maximum over four hips",
+  "startup_definition": "First target relative to simulation reset control target zero, divided by 0.02; kept separate from successive policy outputs. Hardware may initialize its limiter from measured pose instead.",
+  "scope": "Original seed-0 duty-0.60 baseline and both final DR checkpoints copied to ROS2 on 2026-12-08; deterministic JAX actors in native MuJoCo, unchanged training physics, no slew filter.",
+  "control_dt": 0.02,
+  "target_range_rad": [
+    -0.5,
+    0.5
+  ],
+  "absolute_target_difference_bound_rad_s": 50.0,
+  "bound_note": "Conservative bound from target range; finite rollouts do not prove a checkpoint-specific global maximum. Targets are held steps, so this is a 20 ms finite difference, not their instantaneous derivative or measured motor velocity.",
+  "test_protocol": {
+    "trial_seconds": 20.0,
+    "fixed_commands_m_s": [
+      0.0,
+      0.075,
+      -0.075,
+      0.15,
+      -0.15,
+      0.3,
+      -0.3
+    ],
+    "switch_commands_m_s": [
+      0.0,
+      0.15,
+      0.0,
+      -0.15,
+      0.0
+    ],
+    "switch_segment_seconds": 4.0,
+    "randomized_profiles": [
+      "mild",
+      "aggressive"
+    ],
+    "randomized_seeds": [
+      20001,
+      20002,
+      20003,
+      20004,
+      20005,
+      20006,
+      20007,
+      20008,
+      20009,
+      20010,
+      20011,
+      20012,
+      20013,
+      20014,
+      20015,
+      20016
+    ],
+    "termination": "Existing evaluator stops at a fall; include all target changes before termination. Completed-trial maxima are also reported.",
+    "percentile_note": "largest_trial_per_hip_p99_rad_s is the largest individual trial/hip 99th percentile, not a pooled percentile."
+  },
+  "source_sha256": {
+    "experiments/mujoco-rl/evaluate.py": "5bab0cee9287538209daaaaafeb0923cb8b9e89787470a16b791ff208e5b0e55",
+    "experiments/mujoco-rl/model.py": "e3e22fe828614ebc2b0801288075762f184d08e3175c6cd309732ae427ae8e61",
+    "experiments/mujoco-rl/policy.py": "cefa512f86eeba7fd7a6fcde02b607f5bfc65f41b4b69e87b7817d87a33b58c7",
+    "experiments/mujoco-rl/gait.py": "83a20f5aeb71065dbfa40e6fc508a303f48951caf0047295b0bd478ed9cb3b42",
+    "experiments/mujoco-rl/randomization.py": "c32d438b4633d6e9ff7321e93fea05d3fd71de6916cc8f32cd03788be655e10c"
+  },
+  "policies": {
+    "baseline": {
+      "checkpoint": "experiments/mujoco-rl/runs/gaits-20261206/trot-4/latest.pkl",
+      "checkpoint_sha256": "2d861b22ef9b00636599bb405f7dc3a43a91458c27b2176135a39714ad687efa",
+      "onnx": "experiments/mujoco-rl/runs/gaits-20261206/trot-4/actor.onnx",
+      "onnx_sha256": "460639d81f992bc1fd88e2756a5dec770850ad03d1f00b73ffc8f761b5022064",
+      "training_steps": 15052800,
+      "profiles": {
+        "nominal": {
+          "trials": 8,
+          "survived": 8,
+          "simulated_seconds": 159.99999999999835,
+          "samples_per_hip_excluding_initial_target": 7992,
+          "peak_rad_s": 17.41068735718727,
+          "peak_per_hip_rad_s": [
+            13.608183711767197,
+            17.41068735718727,
+            16.592776775360107,
+            15.842334926128387
+          ],
+          "peak_change_rad": 0.3482137471437454,
+          "peak_case": "-0.300",
+          "peak_event": {
+            "leg": 2,
+            "time_seconds": 0.04,
+            "previous_target_rad": 0.4137963652610779,
+            "target_rad": 0.06558261811733246
+          },
+          "peak_trial_fell": false,
+          "completed_trial_peak_rad_s": 17.41068735718727,
+          "startup_from_zero_peak_rad_s": 17.65587627887726,
+          "peak_including_startup_from_zero_rad_s": 17.65587627887726,
+          "largest_trial_per_hip_p99_rad_s": 10.272603124380108,
+          "fraction_joint_target_changes_above_2_rad_s": 0.1111111111111111,
+          "fraction_above_2_per_hip": [
+            0.10072572572572573,
+            0.10773273273273273,
+            0.08958958958958958,
+            0.1463963963963964
+          ],
+          "peak_hip_velocity_at_control_endpoints_rad_s": 9.150267973316952,
+          "moving_fixed_commands": {
+            "trials": 6,
+            "survived": 6,
+            "simulated_seconds": 119.99999999999876,
+            "samples_per_hip_excluding_initial_target": 5994,
+            "peak_rad_s": 17.41068735718727,
+            "peak_per_hip_rad_s": [
+              13.608183711767197,
+              17.41068735718727,
+              16.592776775360107,
+              15.842334926128387
+            ],
+            "peak_change_rad": 0.3482137471437454,
+            "peak_case": "-0.300",
+            "peak_event": {
+              "leg": 2,
+              "time_seconds": 0.04,
+              "previous_target_rad": 0.4137963652610779,
+              "target_rad": 0.06558261811733246
+            },
+            "peak_trial_fell": false,
+            "completed_trial_peak_rad_s": 17.41068735718727,
+            "startup_from_zero_peak_rad_s": 17.65587627887726,
+            "peak_including_startup_from_zero_rad_s": 17.65587627887726,
+            "largest_trial_per_hip_p99_rad_s": 10.272603124380108,
+            "fraction_joint_target_changes_above_2_rad_s": 0.139014014014014,
+            "fraction_above_2_per_hip": [
+              0.12479145812479146,
+              0.13630296963630298,
+              0.11344678011344678,
+              0.18151484818151484
+            ],
+            "peak_hip_velocity_at_control_endpoints_rad_s": 9.150267973316952
+          },
+          "max_onnx_target_error_rad": 3.0547380447387695e-07,
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/gaits-20261206/trot-4/latest.pkl",
+            "--onnx",
+            "experiments/mujoco-rl/runs/gaits-20261206/trot-4/actor.onnx",
+            "--seconds",
+            "20",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-20261208/baseline-nominal.json"
+          ],
+          "raw_result_sha256": "723cfc99a71d7d792e103e1280b64f520acdb7e40846fe7def92970605c7a5f3",
+          "original_evaluation": "experiments/mujoco-rl/runs/gaits-20261206/trot-4/native-eval.json",
+          "original_evaluation_sha256": "78ee4253b8172c3a79b48c7a3e39bb0d853997a89e8a9d46e02bdcb7bfc94b6d"
+        },
+        "mild": {
+          "trials": 128,
+          "survived": 123,
+          "simulated_seconds": 2472.439999999974,
+          "samples_per_hip_excluding_initial_target": 123494,
+          "peak_rad_s": 26.614748686552048,
+          "peak_per_hip_rad_s": [
+            20.91677002608776,
+            22.790442779660225,
+            26.614748686552048,
+            23.50819930434227
+          ],
+          "peak_change_rad": 0.532294973731041,
+          "peak_case": "20016/-0.300",
+          "peak_event": {
+            "leg": 3,
+            "time_seconds": 0.1,
+            "previous_target_rad": 0.22900058329105377,
+            "target_rad": -0.3032943904399872
+          },
+          "peak_trial_fell": false,
+          "completed_trial_peak_rad_s": 26.614748686552048,
+          "startup_from_zero_peak_rad_s": 20.099903643131256,
+          "peak_including_startup_from_zero_rad_s": 26.614748686552048,
+          "largest_trial_per_hip_p99_rad_s": 18.491627573966976,
+          "fraction_joint_target_changes_above_2_rad_s": 0.11523434336890861,
+          "fraction_above_2_per_hip": [
+            0.10594036957261081,
+            0.09965666348162663,
+            0.09543783503652,
+            0.159902505384877
+          ],
+          "peak_hip_velocity_at_control_endpoints_rad_s": 11.457503141282249,
+          "moving_fixed_commands": {
+            "trials": 96,
+            "survived": 91,
+            "simulated_seconds": 1832.4399999999807,
+            "samples_per_hip_excluding_initial_target": 91526,
+            "peak_rad_s": 26.614748686552048,
+            "peak_per_hip_rad_s": [
+              20.91677002608776,
+              22.790442779660225,
+              26.614748686552048,
+              23.50819930434227
+            ],
+            "peak_change_rad": 0.532294973731041,
+            "peak_case": "20016/-0.300",
+            "peak_event": {
+              "leg": 3,
+              "time_seconds": 0.1,
+              "previous_target_rad": 0.22900058329105377,
+              "target_rad": -0.3032943904399872
+            },
+            "peak_trial_fell": false,
+            "completed_trial_peak_rad_s": 26.614748686552048,
+            "startup_from_zero_peak_rad_s": 20.099903643131256,
+            "peak_including_startup_from_zero_rad_s": 26.614748686552048,
+            "largest_trial_per_hip_p99_rad_s": 18.491627573966976,
+            "fraction_joint_target_changes_above_2_rad_s": 0.14529751108974498,
+            "fraction_above_2_per_hip": [
+              0.1336997137425431,
+              0.1253742106068221,
+              0.12134256932456351,
+              0.20077355068505123
+            ],
+            "peak_hip_velocity_at_control_endpoints_rad_s": 11.457503141282249
+          },
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/gaits-20261206/trot-4/latest.pkl",
+            "--randomized",
+            "--domain-profile",
+            "mild",
+            "--seeds",
+            "16",
+            "--seed-start",
+            "20001",
+            "--seconds",
+            "20",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-20261208/baseline-mild.json"
+          ],
+          "raw_result_sha256": "6c7f09f1494071c1425692b4d209c603f6bb4ce979c35642b31cb76b69281a1e",
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/reference/mild-eval.json",
+          "original_evaluation_sha256": "2e49952838cea6980806365c5c85b85735d20aa991d7fbbacda43df260080c41"
+        },
+        "aggressive": {
+          "trials": 128,
+          "survived": 112,
+          "simulated_seconds": 2293.3599999999765,
+          "samples_per_hip_excluding_initial_target": 114540,
+          "peak_rad_s": 30.790799111127853,
+          "peak_per_hip_rad_s": [
+            24.98501166701317,
+            30.790799111127853,
+            28.44834327697754,
+            24.79650303721428
+          ],
+          "peak_change_rad": 0.6158159822225571,
+          "peak_case": "20009/-0.300",
+          "peak_event": {
+            "leg": 2,
+            "time_seconds": 0.56,
+            "previous_target_rad": -0.152906134724617,
+            "target_rad": 0.46290984749794006
+          },
+          "peak_trial_fell": false,
+          "completed_trial_peak_rad_s": 30.790799111127853,
+          "startup_from_zero_peak_rad_s": 21.533621847629547,
+          "peak_including_startup_from_zero_rad_s": 30.790799111127853,
+          "largest_trial_per_hip_p99_rad_s": 22.89010043442249,
+          "fraction_joint_target_changes_above_2_rad_s": 0.14961148943600489,
+          "fraction_above_2_per_hip": [
+            0.12042954426401258,
+            0.13376113148245156,
+            0.13098480880041907,
+            0.21327047319713638
+          ],
+          "peak_hip_velocity_at_control_endpoints_rad_s": 11.022355387788972,
+          "moving_fixed_commands": {
+            "trials": 96,
+            "survived": 81,
+            "simulated_seconds": 1666.9399999999835,
+            "samples_per_hip_excluding_initial_target": 83251,
+            "peak_rad_s": 30.790799111127853,
+            "peak_per_hip_rad_s": [
+              24.98501166701317,
+              30.790799111127853,
+              28.44834327697754,
+              24.79650303721428
+            ],
+            "peak_change_rad": 0.6158159822225571,
+            "peak_case": "20009/-0.300",
+            "peak_event": {
+              "leg": 2,
+              "time_seconds": 0.56,
+              "previous_target_rad": -0.152906134724617,
+              "target_rad": 0.46290984749794006
+            },
+            "peak_trial_fell": false,
+            "completed_trial_peak_rad_s": 30.790799111127853,
+            "startup_from_zero_peak_rad_s": 21.533621847629547,
+            "peak_including_startup_from_zero_rad_s": 30.790799111127853,
+            "largest_trial_per_hip_p99_rad_s": 22.89010043442249,
+            "fraction_joint_target_changes_above_2_rad_s": 0.1899016228033297,
+            "fraction_above_2_per_hip": [
+              0.15422036972528858,
+              0.17066461664124155,
+              0.16969165535549122,
+              0.2650298494912974
+            ],
+            "peak_hip_velocity_at_control_endpoints_rad_s": 11.022355387788972
+          },
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/gaits-20261206/trot-4/latest.pkl",
+            "--randomized",
+            "--domain-profile",
+            "aggressive",
+            "--seeds",
+            "16",
+            "--seed-start",
+            "20001",
+            "--seconds",
+            "20",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-20261208/baseline-aggressive.json"
+          ],
+          "raw_result_sha256": "c6b8cbedba20ec5fef72f51de9eb6963815584b801d97f5c17d89cc188614ddd",
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/reference/aggressive-eval.json",
+          "original_evaluation_sha256": "f59e7c600beb17b331aa9f748a7c26297a394e08b0462dd4f133557bb996664e"
+        }
+      }
+    },
+    "mild": {
+      "checkpoint": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/latest.pkl",
+      "checkpoint_sha256": "5c4ddfcf1bc640a9f466a2b688bd8ac471d3ad3bedddacd809c08e5cfda29d2a",
+      "onnx": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/actor.onnx",
+      "onnx_sha256": "ecd697c22d9ea1d228bbffbf5bc0e025a97866b0b41a137640cd3038936cb412",
+      "training_steps": 30105600,
+      "profiles": {
+        "nominal": {
+          "trials": 8,
+          "survived": 8,
+          "simulated_seconds": 159.99999999999835,
+          "samples_per_hip_excluding_initial_target": 7992,
+          "peak_rad_s": 26.870042085647583,
+          "peak_per_hip_rad_s": [
+            26.870042085647583,
+            22.396170347929,
+            13.797274976968765,
+            13.097825273871422
+          ],
+          "peak_change_rad": 0.5374008417129517,
+          "peak_case": "-0.300",
+          "peak_event": {
+            "leg": 1,
+            "time_seconds": 0.02,
+            "previous_target_rad": 0.273057222366333,
+            "target_rad": -0.26434361934661865
+          },
+          "peak_trial_fell": false,
+          "completed_trial_peak_rad_s": 26.870042085647583,
+          "startup_from_zero_peak_rad_s": 18.29143464565277,
+          "peak_including_startup_from_zero_rad_s": 26.870042085647583,
+          "largest_trial_per_hip_p99_rad_s": 16.338206127285954,
+          "fraction_joint_target_changes_above_2_rad_s": 0.12209084084084085,
+          "fraction_above_2_per_hip": [
+            0.0920920920920921,
+            0.11286286286286286,
+            0.15152652652652654,
+            0.13188188188188188
+          ],
+          "peak_hip_velocity_at_control_endpoints_rad_s": 8.91419657483433,
+          "moving_fixed_commands": {
+            "trials": 6,
+            "survived": 6,
+            "simulated_seconds": 119.99999999999876,
+            "samples_per_hip_excluding_initial_target": 5994,
+            "peak_rad_s": 26.870042085647583,
+            "peak_per_hip_rad_s": [
+              26.870042085647583,
+              22.396170347929,
+              13.797274976968765,
+              13.097825273871422
+            ],
+            "peak_change_rad": 0.5374008417129517,
+            "peak_case": "-0.300",
+            "peak_event": {
+              "leg": 1,
+              "time_seconds": 0.02,
+              "previous_target_rad": 0.273057222366333,
+              "target_rad": -0.26434361934661865
+            },
+            "peak_trial_fell": false,
+            "completed_trial_peak_rad_s": 26.870042085647583,
+            "startup_from_zero_peak_rad_s": 18.29143464565277,
+            "peak_including_startup_from_zero_rad_s": 26.870042085647583,
+            "largest_trial_per_hip_p99_rad_s": 16.338206127285954,
+            "fraction_joint_target_changes_above_2_rad_s": 0.1518601935268602,
+            "fraction_above_2_per_hip": [
+              0.11294627961294627,
+              0.14030697364030698,
+              0.19035702369035704,
+              0.1638304971638305
+            ],
+            "peak_hip_velocity_at_control_endpoints_rad_s": 8.91419657483433
+          },
+          "max_onnx_target_error_rad": 2.980232238769531e-07,
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/latest.pkl",
+            "--onnx",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/actor.onnx",
+            "--seconds",
+            "20",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-20261208/mild-nominal.json"
+          ],
+          "raw_result_sha256": "1470d94dbfdb710ea18c893dca9760b972d6f99427d100698ff3f10237dc64db",
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/native-eval.json",
+          "original_evaluation_sha256": "e8616e9789110bc0df084c8e3840bfb8f75ed4437dccd618680bbc0db20bb2ba"
+        },
+        "mild": {
+          "trials": 128,
+          "survived": 128,
+          "simulated_seconds": 2559.9999999999736,
+          "samples_per_hip_excluding_initial_target": 127872,
+          "peak_rad_s": 33.726783096790314,
+          "peak_per_hip_rad_s": [
+            29.19519543647766,
+            23.73008280992508,
+            33.726783096790314,
+            23.24395403265953
+          ],
+          "peak_change_rad": 0.6745356619358063,
+          "peak_case": "20014/-0.300",
+          "peak_event": {
+            "leg": 3,
+            "time_seconds": 0.08,
+            "previous_target_rad": 0.32908546924591064,
+            "target_rad": -0.34545019268989563
+          },
+          "peak_trial_fell": false,
+          "completed_trial_peak_rad_s": 33.726783096790314,
+          "startup_from_zero_peak_rad_s": 20.057354867458344,
+          "peak_including_startup_from_zero_rad_s": 33.726783096790314,
+          "largest_trial_per_hip_p99_rad_s": 18.39233192801475,
+          "fraction_joint_target_changes_above_2_rad_s": 0.12465981606606606,
+          "fraction_above_2_per_hip": [
+            0.09218593593593594,
+            0.10830361611611612,
+            0.14648241991991992,
+            0.15166729229229228
+          ],
+          "peak_hip_velocity_at_control_endpoints_rad_s": 11.254002877696612,
+          "moving_fixed_commands": {
+            "trials": 96,
+            "survived": 96,
+            "simulated_seconds": 1919.9999999999802,
+            "samples_per_hip_excluding_initial_target": 95904,
+            "peak_rad_s": 33.726783096790314,
+            "peak_per_hip_rad_s": [
+              29.19519543647766,
+              23.73008280992508,
+              33.726783096790314,
+              23.24395403265953
+            ],
+            "peak_change_rad": 0.6745356619358063,
+            "peak_case": "20014/-0.300",
+            "peak_event": {
+              "leg": 3,
+              "time_seconds": 0.08,
+              "previous_target_rad": 0.32908546924591064,
+              "target_rad": -0.34545019268989563
+            },
+            "peak_trial_fell": false,
+            "completed_trial_peak_rad_s": 33.726783096790314,
+            "startup_from_zero_peak_rad_s": 20.057354867458344,
+            "peak_including_startup_from_zero_rad_s": 33.726783096790314,
+            "largest_trial_per_hip_p99_rad_s": 18.39233192801475,
+            "fraction_joint_target_changes_above_2_rad_s": 0.154712003670337,
+            "fraction_above_2_per_hip": [
+              0.11347806139472806,
+              0.13334167500834168,
+              0.18377752752752752,
+              0.18825075075075076
+            ],
+            "peak_hip_velocity_at_control_endpoints_rad_s": 11.254002877696612
+          },
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/latest.pkl",
+            "--randomized",
+            "--domain-profile",
+            "mild",
+            "--seeds",
+            "16",
+            "--seed-start",
+            "20001",
+            "--seconds",
+            "20",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-20261208/mild-mild.json"
+          ],
+          "raw_result_sha256": "745c05e4d7daaef96cb775c773d23b2602141fb683b6764cd5beead54f16bfdb",
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/mild-eval.json",
+          "original_evaluation_sha256": "eb8dd5083e18dd9221c13957c6d9ff877dd5261ac92cab4dc8a9aaeb2292fc4c"
+        },
+        "aggressive": {
+          "trials": 128,
+          "survived": 124,
+          "simulated_seconds": 2524.079999999977,
+          "samples_per_hip_excluding_initial_target": 126076,
+          "peak_rad_s": 31.613650918006897,
+          "peak_per_hip_rad_s": [
+            28.32351177930832,
+            31.613650918006897,
+            25.332553684711456,
+            21.869929879903793
+          ],
+          "peak_change_rad": 0.6322730183601379,
+          "peak_case": "20002/-0.300",
+          "peak_event": {
+            "leg": 2,
+            "time_seconds": 0.08,
+            "previous_target_rad": -0.21793398261070251,
+            "target_rad": 0.4143390357494354
+          },
+          "peak_trial_fell": false,
+          "completed_trial_peak_rad_s": 31.613650918006897,
+          "startup_from_zero_peak_rad_s": 21.095076203346252,
+          "peak_including_startup_from_zero_rad_s": 31.613650918006897,
+          "largest_trial_per_hip_p99_rad_s": 17.93963558971881,
+          "fraction_joint_target_changes_above_2_rad_s": 0.1400861385196231,
+          "fraction_above_2_per_hip": [
+            0.096267330816333,
+            0.12344934801231003,
+            0.16586820647863193,
+            0.17475966877121737
+          ],
+          "peak_hip_velocity_at_control_endpoints_rad_s": 11.568103288808997,
+          "moving_fixed_commands": {
+            "trials": 96,
+            "survived": 92,
+            "simulated_seconds": 1884.0799999999838,
+            "samples_per_hip_excluding_initial_target": 94108,
+            "peak_rad_s": 31.613650918006897,
+            "peak_per_hip_rad_s": [
+              28.32351177930832,
+              31.613650918006897,
+              25.332553684711456,
+              21.869929879903793
+            ],
+            "peak_change_rad": 0.6322730183601379,
+            "peak_case": "20002/-0.300",
+            "peak_event": {
+              "leg": 2,
+              "time_seconds": 0.08,
+              "previous_target_rad": -0.21793398261070251,
+              "target_rad": 0.4143390357494354
+            },
+            "peak_trial_fell": false,
+            "completed_trial_peak_rad_s": 31.613650918006897,
+            "startup_from_zero_peak_rad_s": 21.095076203346252,
+            "peak_including_startup_from_zero_rad_s": 31.613650918006897,
+            "largest_trial_per_hip_p99_rad_s": 17.93963558971881,
+            "fraction_joint_target_changes_above_2_rad_s": 0.17380828409912016,
+            "fraction_above_2_per_hip": [
+              0.11871466825349598,
+              0.15226123177625706,
+              0.20753814766013517,
+              0.21671908870659243
+            ],
+            "peak_hip_velocity_at_control_endpoints_rad_s": 11.568103288808997
+          },
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/latest.pkl",
+            "--randomized",
+            "--domain-profile",
+            "aggressive",
+            "--seeds",
+            "16",
+            "--seed-start",
+            "20001",
+            "--seconds",
+            "20",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-20261208/mild-aggressive.json"
+          ],
+          "raw_result_sha256": "fda55dadcfb48c0bca15b7ad7696c0fac23194bc49e1f0cd376c691f4f606861",
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/aggressive-eval.json",
+          "original_evaluation_sha256": "19213a6e80e3a74935906ba9468db16b0b9c978ce8bde6989f02f39fbaae8d01"
+        }
+      }
+    },
+    "aggressive": {
+      "checkpoint": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl",
+      "checkpoint_sha256": "0cb33c3ebd5a01aaceac4572dea8d2a3ccd5d7c5355ffc42559c53b8e37aea26",
+      "onnx": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/actor.onnx",
+      "onnx_sha256": "652a4155d0327eb2a9d79ca2fa55b1cb8d3b889510253104a357888c9dd5b60d",
+      "training_steps": 30105600,
+      "profiles": {
+        "nominal": {
+          "trials": 8,
+          "survived": 8,
+          "simulated_seconds": 159.99999999999835,
+          "samples_per_hip_excluding_initial_target": 7992,
+          "peak_rad_s": 22.576240077614784,
+          "peak_per_hip_rad_s": [
+            13.211193680763245,
+            22.576240077614784,
+            18.158008903265,
+            15.722813457250595
+          ],
+          "peak_change_rad": 0.4515248015522957,
+          "peak_case": "-0.300",
+          "peak_event": {
+            "leg": 2,
+            "time_seconds": 10.700000000000001,
+            "previous_target_rad": -0.06547153741121292,
+            "target_rad": 0.38605326414108276
+          },
+          "peak_trial_fell": false,
+          "completed_trial_peak_rad_s": 22.576240077614784,
+          "startup_from_zero_peak_rad_s": 18.2600274682045,
+          "peak_including_startup_from_zero_rad_s": 22.576240077614784,
+          "largest_trial_per_hip_p99_rad_s": 21.39401229098439,
+          "fraction_joint_target_changes_above_2_rad_s": 0.12459334334334335,
+          "fraction_above_2_per_hip": [
+            0.10197697697697698,
+            0.11936936936936937,
+            0.12474974974974976,
+            0.15227727727727727
+          ],
+          "peak_hip_velocity_at_control_endpoints_rad_s": 10.675375542387744,
+          "moving_fixed_commands": {
+            "trials": 6,
+            "survived": 6,
+            "simulated_seconds": 119.99999999999876,
+            "samples_per_hip_excluding_initial_target": 5994,
+            "peak_rad_s": 22.576240077614784,
+            "peak_per_hip_rad_s": [
+              13.211193680763245,
+              22.576240077614784,
+              18.158008903265,
+              15.722813457250595
+            ],
+            "peak_change_rad": 0.4515248015522957,
+            "peak_case": "-0.300",
+            "peak_event": {
+              "leg": 2,
+              "time_seconds": 10.700000000000001,
+              "previous_target_rad": -0.06547153741121292,
+              "target_rad": 0.38605326414108276
+            },
+            "peak_trial_fell": false,
+            "completed_trial_peak_rad_s": 22.576240077614784,
+            "startup_from_zero_peak_rad_s": 18.2600274682045,
+            "peak_including_startup_from_zero_rad_s": 22.576240077614784,
+            "largest_trial_per_hip_p99_rad_s": 21.39401229098439,
+            "fraction_joint_target_changes_above_2_rad_s": 0.15607273940607275,
+            "fraction_above_2_per_hip": [
+              0.1269602936269603,
+              0.14914914914914915,
+              0.1578244911578245,
+              0.19035702369035704
+            ],
+            "peak_hip_velocity_at_control_endpoints_rad_s": 10.675375542387744
+          },
+          "max_onnx_target_error_rad": 3.46451997756958e-07,
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl",
+            "--onnx",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/actor.onnx",
+            "--seconds",
+            "20",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-20261208/aggressive-nominal.json"
+          ],
+          "raw_result_sha256": "245f67b1d2360bca502763533bc978c1d5190eb44bac4a99b3132f97bbcafe9c",
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/native-eval.json",
+          "original_evaluation_sha256": "1937a417f7db3d05679645b66903ed792d731dfa6398cc6ffeed029b2d76b965"
+        },
+        "mild": {
+          "trials": 128,
+          "survived": 128,
+          "simulated_seconds": 2559.9999999999736,
+          "samples_per_hip_excluding_initial_target": 127872,
+          "peak_rad_s": 34.85502302646637,
+          "peak_per_hip_rad_s": [
+            19.840413390193135,
+            34.85502302646637,
+            28.1121127307415,
+            17.917124181985855
+          ],
+          "peak_change_rad": 0.6971004605293274,
+          "peak_case": "20005/-0.300",
+          "peak_event": {
+            "leg": 2,
+            "time_seconds": 0.08,
+            "previous_target_rad": -0.2996181845664978,
+            "target_rad": 0.3974822759628296
+          },
+          "peak_trial_fell": false,
+          "completed_trial_peak_rad_s": 34.85502302646637,
+          "startup_from_zero_peak_rad_s": 20.597848296165466,
+          "peak_including_startup_from_zero_rad_s": 34.85502302646637,
+          "largest_trial_per_hip_p99_rad_s": 22.19549719244241,
+          "fraction_joint_target_changes_above_2_rad_s": 0.12924447885385384,
+          "fraction_above_2_per_hip": [
+            0.09975600600600601,
+            0.12639201701701702,
+            0.13041166166166165,
+            0.16041823073073072
+          ],
+          "peak_hip_velocity_at_control_endpoints_rad_s": 13.376879423229932,
+          "moving_fixed_commands": {
+            "trials": 96,
+            "survived": 96,
+            "simulated_seconds": 1919.9999999999802,
+            "samples_per_hip_excluding_initial_target": 95904,
+            "peak_rad_s": 34.85502302646637,
+            "peak_per_hip_rad_s": [
+              19.840413390193135,
+              34.85502302646637,
+              28.1121127307415,
+              17.917124181985855
+            ],
+            "peak_change_rad": 0.6971004605293274,
+            "peak_case": "20005/-0.300",
+            "peak_event": {
+              "leg": 2,
+              "time_seconds": 0.08,
+              "previous_target_rad": -0.2996181845664978,
+              "target_rad": 0.3974822759628296
+            },
+            "peak_trial_fell": false,
+            "completed_trial_peak_rad_s": 34.85502302646637,
+            "startup_from_zero_peak_rad_s": 20.597848296165466,
+            "peak_including_startup_from_zero_rad_s": 34.85502302646637,
+            "largest_trial_per_hip_p99_rad_s": 22.19549719244241,
+            "fraction_joint_target_changes_above_2_rad_s": 0.16201096930263598,
+            "fraction_above_2_per_hip": [
+              0.12371746746746747,
+              0.15815815815815815,
+              0.16522772772772773,
+              0.20094052385719052
+            ],
+            "peak_hip_velocity_at_control_endpoints_rad_s": 13.376879423229932
+          },
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl",
+            "--randomized",
+            "--domain-profile",
+            "mild",
+            "--seeds",
+            "16",
+            "--seed-start",
+            "20001",
+            "--seconds",
+            "20",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-20261208/aggressive-mild.json"
+          ],
+          "raw_result_sha256": "aa91844a27c2c5ec6bc8454e5941e3bc599478e08a3e0afebf7988c972cceffa",
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/mild-eval.json",
+          "original_evaluation_sha256": "63a0bad24492389e2552de3a18f2c42cc00bfa5c8ae46a4a52a23e734f7d9144"
+        },
+        "aggressive": {
+          "trials": 128,
+          "survived": 127,
+          "simulated_seconds": 2553.139999999975,
+          "samples_per_hip_excluding_initial_target": 127529,
+          "peak_rad_s": 33.78748893737793,
+          "peak_per_hip_rad_s": [
+            18.80741361528635,
+            33.78748893737793,
+            22.756092250347137,
+            20.09788528084755
+          ],
+          "peak_change_rad": 0.6757497787475586,
+          "peak_case": "20004/-0.300",
+          "peak_event": {
+            "leg": 2,
+            "time_seconds": 0.08,
+            "previous_target_rad": -0.23237302899360657,
+            "target_rad": 0.443376749753952
+          },
+          "peak_trial_fell": false,
+          "completed_trial_peak_rad_s": 33.78748893737793,
+          "startup_from_zero_peak_rad_s": 21.99750393629074,
+          "peak_including_startup_from_zero_rad_s": 33.78748893737793,
+          "largest_trial_per_hip_p99_rad_s": 24.05753240734338,
+          "fraction_joint_target_changes_above_2_rad_s": 0.14273616197100267,
+          "fraction_above_2_per_hip": [
+            0.09794634945777039,
+            0.14893083141873614,
+            0.13774906099789067,
+            0.1863184060096135
+          ],
+          "peak_hip_velocity_at_control_endpoints_rad_s": 12.780289942433535,
+          "moving_fixed_commands": {
+            "trials": 96,
+            "survived": 95,
+            "simulated_seconds": 1913.1399999999815,
+            "samples_per_hip_excluding_initial_target": 95561,
+            "peak_rad_s": 33.78748893737793,
+            "peak_per_hip_rad_s": [
+              18.80741361528635,
+              33.78748893737793,
+              22.756092250347137,
+              20.09788528084755
+            ],
+            "peak_change_rad": 0.6757497787475586,
+            "peak_case": "20004/-0.300",
+            "peak_event": {
+              "leg": 2,
+              "time_seconds": 0.08,
+              "previous_target_rad": -0.23237302899360657,
+              "target_rad": 0.443376749753952
+            },
+            "peak_trial_fell": false,
+            "completed_trial_peak_rad_s": 33.78748893737793,
+            "startup_from_zero_peak_rad_s": 21.99750393629074,
+            "peak_including_startup_from_zero_rad_s": 33.78748893737793,
+            "largest_trial_per_hip_p99_rad_s": 24.05753240734338,
+            "fraction_joint_target_changes_above_2_rad_s": 0.17834943125333558,
+            "fraction_above_2_per_hip": [
+              0.12158725840039347,
+              0.18594405667584057,
+              0.173920323144379,
+              0.23194608679272924
+            ],
+            "peak_hip_velocity_at_control_endpoints_rad_s": 12.780289942433535
+          },
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl",
+            "--randomized",
+            "--domain-profile",
+            "aggressive",
+            "--seeds",
+            "16",
+            "--seed-start",
+            "20001",
+            "--seconds",
+            "20",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-20261208/aggressive-aggressive.json"
+          ],
+          "raw_result_sha256": "63ce34696a399a1e51be1eee529dda693b55d9e4142161becaa1c307d7e697b6",
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/aggressive-eval.json",
+          "original_evaluation_sha256": "9ce9eab98c89d36540ef6f54ba0a504c10eb96b3e4ef70792a1e7fa6b8031e65"
+        }
+      }
+    }
+  },
+  "validation": {
+    "all_original_rollout_fields_exactly_equal": true,
+    "rollouts_compared": 792,
+    "independent_target_trace_metric_check": "Passed peak, per-hip p99, counts above 2 rad/s, initial target, and peak event against independently captured target sequence in a one-second +0.3 m/s baseline rollout.",
+    "model_bound_check": "Verified action_targets(-ones) = -0.5 rad and action_targets(ones) = +0.5 rad for each hip.",
+    "onnx_note": "All 24 nominal rollouts checked ONNX/JAX target parity online; randomized rollouts used the JAX checkpoint.",
+    "raw_results": "Full evaluator JSON and logs remain local; per-trial slew metrics are retained in trials.json."
+  }
+}
