@@ -1,0 +1,2757 @@
+{
+  "date": "2026-12-08",
+  "limit": {
+    "rate_rad_s": 15.0,
+    "control_dt_seconds": 0.02,
+    "max_change_rad": 0.3,
+    "initial_target_rad": [
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "operation": "clip(scaled and joint-clamped actor target, previous limited target - 0.3, previous limited target + 0.3); before randomized actuator delay"
+  },
+  "protocol": "Original duty-0.60 seed-0 baseline and final mild/aggressive DR actors. Same eight up-to-20-second cases, nominal and 16 paired domain seeds 20001-20016 in each mild/aggressive profile: 792 new limited trials. Original unlimited evaluations retained unchanged.",
+  "metrics": "Arithmetic mean of per-trial forward RMSE; moving subset is six fixed nonzero commands. All-trial means include shortened failures. Shared-survivor comparisons include only cases completed by both versions. Gait pattern is all four contacts matching the clock; contact threshold 1 N. Limited fraction pools hip updates including startup.",
+  "source_sha256": {
+    "experiments/mujoco-rl/evaluate.py": "71567f17467b000241b1ae73a8d963fc558c1a62f197945e0d4a155fb7e264c6",
+    "experiments/mujoco-rl/play.py": "eb7544b3b8639141a3047daa949484881df5ec8b4fb710f8c6c5df8ab03b96fb",
+    "experiments/mujoco-rl/model.py": "0e498c729658552abf1e334c78843f6f9c1a7b21851a9e55b7762835383eaf81",
+    "experiments/mujoco-rl/policy.py": "cefa512f86eeba7fd7a6fcde02b607f5bfc65f41b4b69e87b7817d87a33b58c7",
+    "experiments/mujoco-rl/gait.py": "83a20f5aeb71065dbfa40e6fc508a303f48951caf0047295b0bd478ed9cb3b42",
+    "experiments/mujoco-rl/randomization.py": "c32d438b4633d6e9ff7321e93fea05d3fd71de6916cc8f32cd03788be655e10c",
+    "experiments/mujoco-rl/onnx_policy.py": "a73d179d463d72460986cec32069c706d3501a6261d2f38e37c7dc015f84374f"
+  },
+  "xml_sha256": {
+    "experiments/mujoco-gait/scene.xml": "3652928e4f60b7c911d20a26d56f5ce50ac31072bf2df8f69b7ebba788be424c",
+    "experiments/mujoco-gait/quadruped.xml": "c6ae8a992d0df3f808d7cb1806624539b1be1b730d7727b321d787fd621e7087",
+    "experiments/mujoco-gait/quadruped-hardware.xml": "68d5daa1170c3bcbdf6fc4b23b4e415bc38fc71707da7c9da1be7b1942cf6b64",
+    "experiments/mujoco-gait/scene-hardware.xml": "23eb99bea06f13f600afe868fbfad5eacf931bc03b7411c3a01179dfbd3ca408"
+  },
+  "policies": {
+    "baseline": {
+      "checkpoint": "experiments/mujoco-rl/runs/gaits-20261206/trot-4/latest.pkl",
+      "checkpoint_sha256": "2d861b22ef9b00636599bb405f7dc3a43a91458c27b2176135a39714ad687efa",
+      "onnx": "experiments/mujoco-rl/runs/gaits-20261206/trot-4/actor.onnx",
+      "onnx_sha256": "460639d81f992bc1fd88e2756a5dec770850ad03d1f00b73ffc8f761b5022064",
+      "training_steps": 15052800,
+      "profiles": {
+        "nominal": {
+          "original_evaluation": "experiments/mujoco-rl/runs/gaits-20261206/trot-4/native-eval.json",
+          "original_sha256": "78ee4253b8172c3a79b48c7a3e39bb0d853997a89e8a9d46e02bdcb7bfc94b6d",
+          "limited_evaluation": "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/baseline-nominal.json",
+          "limited_sha256": "cc25ae51999b2e5c7b62d3ec822993da71b2fb3f39606730c2741f8e66d72785",
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/gaits-20261206/trot-4/latest.pkl",
+            "--seconds",
+            "20",
+            "--slew-rate",
+            "15",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/baseline-nominal.json",
+            "--onnx",
+            "experiments/mujoco-rl/runs/gaits-20261206/trot-4/actor.onnx"
+          ],
+          "all_cases": {
+            "unlimited": {
+              "trials": 8,
+              "survived": 8,
+              "mean_vx_rmse_m_s": 0.023208558342552126,
+              "mean_abs_average_yaw_rad_s": 0.011138996834832708,
+              "mean_yaw_rms_rad_s": 0.06844639085391113,
+              "mean_whole_pattern_match_percent": 63.7625,
+              "minimum_stance_recall_percent": 68.84422110552764
+            },
+            "limited": {
+              "trials": 8,
+              "survived": 8,
+              "mean_vx_rmse_m_s": 0.023114378747917424,
+              "mean_abs_average_yaw_rad_s": 0.010717343784238914,
+              "mean_yaw_rms_rad_s": 0.0681047999452202,
+              "mean_whole_pattern_match_percent": 63.975,
+              "minimum_stance_recall_percent": 69.17922948073702
+            },
+            "vx_rmse_change_percent": -0.4057968325504646
+          },
+          "moving_cases": {
+            "unlimited": {
+              "trials": 6,
+              "survived": 6,
+              "mean_vx_rmse_m_s": 0.02621709944449858,
+              "mean_abs_average_yaw_rad_s": 0.012598551019799639,
+              "mean_yaw_rms_rad_s": 0.07839859798933288,
+              "mean_whole_pattern_match_percent": 54.81666666666667,
+              "minimum_stance_recall_percent": 68.84422110552764
+            },
+            "limited": {
+              "trials": 6,
+              "survived": 6,
+              "mean_vx_rmse_m_s": 0.02609152665165231,
+              "mean_abs_average_yaw_rad_s": 0.012036346952341246,
+              "mean_yaw_rms_rad_s": 0.07794314344441165,
+              "mean_whole_pattern_match_percent": 55.1,
+              "minimum_stance_recall_percent": 69.17922948073702
+            },
+            "vx_rmse_change_percent": -0.47897286697221597
+          },
+          "shared_survivors_all_cases": {
+            "unlimited": {
+              "trials": 8,
+              "survived": 8,
+              "mean_vx_rmse_m_s": 0.023208558342552126,
+              "mean_abs_average_yaw_rad_s": 0.011138996834832708,
+              "mean_yaw_rms_rad_s": 0.06844639085391113,
+              "mean_whole_pattern_match_percent": 63.7625,
+              "minimum_stance_recall_percent": 68.84422110552764
+            },
+            "limited": {
+              "trials": 8,
+              "survived": 8,
+              "mean_vx_rmse_m_s": 0.023114378747917424,
+              "mean_abs_average_yaw_rad_s": 0.010717343784238914,
+              "mean_yaw_rms_rad_s": 0.0681047999452202,
+              "mean_whole_pattern_match_percent": 63.975,
+              "minimum_stance_recall_percent": 69.17922948073702
+            },
+            "vx_rmse_change_percent": -0.4057968325504646
+          },
+          "shared_survivors_moving_cases": {
+            "unlimited": {
+              "trials": 6,
+              "survived": 6,
+              "mean_vx_rmse_m_s": 0.02621709944449858,
+              "mean_abs_average_yaw_rad_s": 0.012598551019799639,
+              "mean_yaw_rms_rad_s": 0.07839859798933288,
+              "mean_whole_pattern_match_percent": 54.81666666666667,
+              "minimum_stance_recall_percent": 68.84422110552764
+            },
+            "limited": {
+              "trials": 6,
+              "survived": 6,
+              "mean_vx_rmse_m_s": 0.02609152665165231,
+              "mean_abs_average_yaw_rad_s": 0.012036346952341246,
+              "mean_yaw_rms_rad_s": 0.07794314344441165,
+              "mean_whole_pattern_match_percent": 55.1,
+              "minimum_stance_recall_percent": 69.17922948073702
+            },
+            "vx_rmse_change_percent": -0.47897286697221597
+          },
+          "survival_regressions": [],
+          "recovered_failures": [],
+          "both_failed": [],
+          "limited_joint_updates": 4,
+          "total_joint_updates": 32000,
+          "limited_fraction": 0.000125,
+          "peak_applied_slew_including_startup_rad_s": 15.0,
+          "per_command": {
+            "+0.000": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.0023411794163946814,
+                "mean_abs_average_yaw_rad_s": 0.0020115006296138487,
+                "mean_yaw_rms_rad_s": 0.00983968933469998,
+                "mean_whole_pattern_match_percent": 99.8,
+                "minimum_stance_recall_percent": 99.9
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.0023411794163946814,
+                "mean_abs_average_yaw_rad_s": 0.0020115006296138487,
+                "mean_yaw_rms_rad_s": 0.00983968933469998,
+                "mean_whole_pattern_match_percent": 99.8,
+                "minimum_stance_recall_percent": 99.9
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "+0.075": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.023938351676181472,
+                "mean_abs_average_yaw_rad_s": 0.016645580141696637,
+                "mean_yaw_rms_rad_s": 0.03870618857640092,
+                "mean_whole_pattern_match_percent": 49.6,
+                "minimum_stance_recall_percent": 86.7741935483871
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.023938351676181472,
+                "mean_abs_average_yaw_rad_s": 0.016645580141696637,
+                "mean_yaw_rms_rad_s": 0.03870618857640092,
+                "mean_whole_pattern_match_percent": 49.6,
+                "minimum_stance_recall_percent": 86.7741935483871
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.075": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.023121615691157067,
+                "mean_abs_average_yaw_rad_s": 0.010535042148188479,
+                "mean_yaw_rms_rad_s": 0.045197701320721526,
+                "mean_whole_pattern_match_percent": 39.5,
+                "minimum_stance_recall_percent": 84.35483870967741
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.023121615691157067,
+                "mean_abs_average_yaw_rad_s": 0.010535042148188479,
+                "mean_yaw_rms_rad_s": 0.045197701320721526,
+                "mean_whole_pattern_match_percent": 39.5,
+                "minimum_stance_recall_percent": 84.35483870967741
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "+0.150": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.025714821746798885,
+                "mean_abs_average_yaw_rad_s": 0.0015373981410452173,
+                "mean_yaw_rms_rad_s": 0.027659807249085365,
+                "mean_whole_pattern_match_percent": 61.7,
+                "minimum_stance_recall_percent": 84.38538205980066
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.025714821746798885,
+                "mean_abs_average_yaw_rad_s": 0.0015373981410452173,
+                "mean_yaw_rms_rad_s": 0.027659807249085365,
+                "mean_whole_pattern_match_percent": 61.7,
+                "minimum_stance_recall_percent": 84.38538205980066
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.150": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.021677842684958665,
+                "mean_abs_average_yaw_rad_s": 0.005442355354031029,
+                "mean_yaw_rms_rad_s": 0.08656325709216821,
+                "mean_whole_pattern_match_percent": 51.6,
+                "minimum_stance_recall_percent": 71.8801996672213
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.021677842684958665,
+                "mean_abs_average_yaw_rad_s": 0.005442355354031029,
+                "mean_yaw_rms_rad_s": 0.08656325709216821,
+                "mean_whole_pattern_match_percent": 51.6,
+                "minimum_stance_recall_percent": 71.8801996672213
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "+0.300": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.030820683777714953,
+                "mean_abs_average_yaw_rad_s": 0.011885195389671654,
+                "mean_yaw_rms_rad_s": 0.1083827629188703,
+                "mean_whole_pattern_match_percent": 73.6,
+                "minimum_stance_recall_percent": 80.56951423785594
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.030820683777714953,
+                "mean_abs_average_yaw_rad_s": 0.011885195389671654,
+                "mean_yaw_rms_rad_s": 0.1083827629188703,
+                "mean_whole_pattern_match_percent": 73.6,
+                "minimum_stance_recall_percent": 80.56951423785594
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.300": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.03202928109018044,
+                "mean_abs_average_yaw_rad_s": 0.029545734944164813,
+                "mean_yaw_rms_rad_s": 0.16388187077875097,
+                "mean_whole_pattern_match_percent": 52.900000000000006,
+                "minimum_stance_recall_percent": 68.84422110552764
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.03127584433310283,
+                "mean_abs_average_yaw_rad_s": 0.026172510539414457,
+                "mean_yaw_rms_rad_s": 0.1611491435092236,
+                "mean_whole_pattern_match_percent": 54.6,
+                "minimum_stance_recall_percent": 69.17922948073702
+              },
+              "vx_rmse_change_percent": -2.3523373970095185
+            },
+            "switch": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.02602469065703084,
+                "mean_abs_average_yaw_rad_s": 0.011509167930249987,
+                "mean_yaw_rms_rad_s": 0.06733984956059173,
+                "mean_whole_pattern_match_percent": 81.39999999999999,
+                "minimum_stance_recall_percent": 93.82284382284382
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.02602469065703084,
+                "mean_abs_average_yaw_rad_s": 0.011509167930249987,
+                "mean_yaw_rms_rad_s": 0.06733984956059173,
+                "mean_whole_pattern_match_percent": 81.39999999999999,
+                "minimum_stance_recall_percent": 93.82284382284382
+              },
+              "vx_rmse_change_percent": 0.0
+            }
+          }
+        },
+        "mild": {
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/reference/mild-eval.json",
+          "original_sha256": "2e49952838cea6980806365c5c85b85735d20aa991d7fbbacda43df260080c41",
+          "limited_evaluation": "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/baseline-mild.json",
+          "limited_sha256": "674827e3c806e1e030647ed1f2586d2dc8a5ec38e6407a3f1efe6a033a7141d1",
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/gaits-20261206/trot-4/latest.pkl",
+            "--seconds",
+            "20",
+            "--slew-rate",
+            "15",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/baseline-mild.json",
+            "--randomized",
+            "--domain-profile",
+            "mild",
+            "--seeds",
+            "16",
+            "--seed-start",
+            "20001"
+          ],
+          "all_cases": {
+            "unlimited": {
+              "trials": 128,
+              "survived": 123,
+              "mean_vx_rmse_m_s": 0.047593674696661266,
+              "mean_abs_average_yaw_rad_s": 0.018712004162671225,
+              "mean_yaw_rms_rad_s": 0.09431035688198587,
+              "mean_whole_pattern_match_percent": 54.89932280163058,
+              "minimum_stance_recall_percent": 3.3333333333333335
+            },
+            "limited": {
+              "trials": 128,
+              "survived": 124,
+              "mean_vx_rmse_m_s": 0.04732957524452918,
+              "mean_abs_average_yaw_rad_s": 0.01605197210418101,
+              "mean_yaw_rms_rad_s": 0.0903179874821879,
+              "mean_whole_pattern_match_percent": 55.33518017342546,
+              "minimum_stance_recall_percent": 4.545454545454546
+            },
+            "vx_rmse_change_percent": -0.5549045200130553
+          },
+          "moving_cases": {
+            "unlimited": {
+              "trials": 96,
+              "survived": 91,
+              "mean_vx_rmse_m_s": 0.056524301148063484,
+              "mean_abs_average_yaw_rad_s": 0.023229850919131306,
+              "mean_yaw_rms_rad_s": 0.11265376418814554,
+              "mean_whole_pattern_match_percent": 45.47409706884078,
+              "minimum_stance_recall_percent": 3.3333333333333335
+            },
+            "limited": {
+              "trials": 96,
+              "survived": 92,
+              "mean_vx_rmse_m_s": 0.0561721685452207,
+              "mean_abs_average_yaw_rad_s": 0.01968314150781102,
+              "mean_yaw_rms_rad_s": 0.1073306049884149,
+              "mean_whole_pattern_match_percent": 46.055240231233945,
+              "minimum_stance_recall_percent": 4.545454545454546
+            },
+            "vx_rmse_change_percent": -0.6229755975582618
+          },
+          "shared_survivors_all_cases": {
+            "unlimited": {
+              "trials": 123,
+              "survived": 123,
+              "mean_vx_rmse_m_s": 0.04310000752912252,
+              "mean_abs_average_yaw_rad_s": 0.014909284217857132,
+              "mean_yaw_rms_rad_s": 0.08094728745850815,
+              "mean_whole_pattern_match_percent": 56.33739837398374,
+              "minimum_stance_recall_percent": 5.2
+            },
+            "limited": {
+              "trials": 123,
+              "survived": 123,
+              "mean_vx_rmse_m_s": 0.04319274326579428,
+              "mean_abs_average_yaw_rad_s": 0.014392338171897234,
+              "mean_yaw_rms_rad_s": 0.08044232100675221,
+              "mean_whole_pattern_match_percent": 56.354471544715445,
+              "minimum_stance_recall_percent": 5.2
+            },
+            "vx_rmse_change_percent": 0.21516408462132208
+          },
+          "shared_survivors_moving_cases": {
+            "unlimited": {
+              "trials": 91,
+              "survived": 91,
+              "mean_vx_rmse_m_s": 0.05094113708926948,
+              "mean_abs_average_yaw_rad_s": 0.018338144112210065,
+              "mean_yaw_rms_rad_s": 0.09559947295125586,
+              "mean_whole_pattern_match_percent": 46.900000000000006,
+              "minimum_stance_recall_percent": 53.181076672104396
+            },
+            "limited": {
+              "trials": 91,
+              "survived": 91,
+              "mean_vx_rmse_m_s": 0.05106648319488077,
+              "mean_abs_average_yaw_rad_s": 0.017639414841297236,
+              "mean_yaw_rms_rad_s": 0.09491693587910222,
+              "mean_whole_pattern_match_percent": 46.92307692307693,
+              "minimum_stance_recall_percent": 53.181076672104396
+            },
+            "vx_rmse_change_percent": 0.24606067467953796
+          },
+          "survival_regressions": [],
+          "recovered_failures": [
+            {
+              "case": "20002/-0.150",
+              "unlimited_fall_seconds": 1.2000000000000008
+            }
+          ],
+          "both_failed": [
+            {
+              "case": "20002/+0.300",
+              "unlimited_fall_seconds": 0.9200000000000007,
+              "limited_fall_seconds": 0.9200000000000007
+            },
+            {
+              "case": "20002/-0.300",
+              "unlimited_fall_seconds": 1.0000000000000007,
+              "limited_fall_seconds": 0.7800000000000006
+            },
+            {
+              "case": "20003/+0.300",
+              "unlimited_fall_seconds": 8.459999999999495,
+              "limited_fall_seconds": 8.459999999999495
+            },
+            {
+              "case": "20005/+0.300",
+              "unlimited_fall_seconds": 0.8600000000000007,
+              "limited_fall_seconds": 0.8600000000000007
+            }
+          ],
+          "limited_joint_updates": 121,
+          "total_joint_updates": 498204,
+          "limited_fraction": 0.0002428723976523673,
+          "peak_applied_slew_including_startup_rad_s": 15.0,
+          "per_command": {
+            "+0.000": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.00473290987854263,
+                "mean_abs_average_yaw_rad_s": 0.0011220943843235172,
+                "mean_yaw_rms_rad_s": 0.012148181289763742,
+                "mean_whole_pattern_match_percent": 93.15625,
+                "minimum_stance_recall_percent": 5.2
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.00473290987854263,
+                "mean_abs_average_yaw_rad_s": 0.0011220943843235172,
+                "mean_yaw_rms_rad_s": 0.012148181289763742,
+                "mean_whole_pattern_match_percent": 93.15625,
+                "minimum_stance_recall_percent": 5.2
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "+0.075": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.035767353336384526,
+                "mean_abs_average_yaw_rad_s": 0.019341950112518838,
+                "mean_yaw_rms_rad_s": 0.04415034542069867,
+                "mean_whole_pattern_match_percent": 40.050000000000004,
+                "minimum_stance_recall_percent": 53.181076672104396
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.035767353336384526,
+                "mean_abs_average_yaw_rad_s": 0.019341950112518838,
+                "mean_yaw_rms_rad_s": 0.04415034542069867,
+                "mean_whole_pattern_match_percent": 40.050000000000004,
+                "minimum_stance_recall_percent": 53.181076672104396
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.075": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.03724890627766584,
+                "mean_abs_average_yaw_rad_s": 0.008232733874989821,
+                "mean_yaw_rms_rad_s": 0.05559618296075336,
+                "mean_whole_pattern_match_percent": 39.9125,
+                "minimum_stance_recall_percent": 65.57911908646004
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.036674533334723335,
+                "mean_abs_average_yaw_rad_s": 0.007818507786528307,
+                "mean_yaw_rms_rad_s": 0.05453305910967996,
+                "mean_whole_pattern_match_percent": 40.2875,
+                "minimum_stance_recall_percent": 74.51612903225806
+              },
+              "vx_rmse_change_percent": -1.5419860617139625
+            },
+            "+0.150": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.04600811833899453,
+                "mean_abs_average_yaw_rad_s": 0.01045692451666489,
+                "mean_yaw_rms_rad_s": 0.05915906066032328,
+                "mean_whole_pattern_match_percent": 52.05,
+                "minimum_stance_recall_percent": 59.800664451827245
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.04600811833899453,
+                "mean_abs_average_yaw_rad_s": 0.01045692451666489,
+                "mean_yaw_rms_rad_s": 0.05915906066032328,
+                "mean_whole_pattern_match_percent": 52.05,
+                "minimum_stance_recall_percent": 59.800664451827245
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.150": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 15,
+                "mean_vx_rmse_m_s": 0.05007910359707798,
+                "mean_abs_average_yaw_rad_s": 0.01999103597920871,
+                "mean_yaw_rms_rad_s": 0.12273103965421667,
+                "mean_whole_pattern_match_percent": 45.354166666666664,
+                "minimum_stance_recall_percent": 3.3333333333333335
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.044512984830016464,
+                "mean_abs_average_yaw_rad_s": 0.015391067094754152,
+                "mean_yaw_rms_rad_s": 0.10470549973938126,
+                "mean_whole_pattern_match_percent": 48.06875,
+                "minimum_stance_recall_percent": 58.402662229617306
+              },
+              "vx_rmse_change_percent": -11.114653352913217
+            },
+            "+0.300": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 13,
+                "mean_vx_rmse_m_s": 0.0871803584203106,
+                "mean_abs_average_yaw_rad_s": 0.021067742877108383,
+                "mean_yaw_rms_rad_s": 0.1467895281903684,
+                "mean_whole_pattern_match_percent": 52.109165746378004,
+                "minimum_stance_recall_percent": 13.636363636363635
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 13,
+                "mean_vx_rmse_m_s": 0.0871803584203106,
+                "mean_abs_average_yaw_rad_s": 0.021067742877108383,
+                "mean_yaw_rms_rad_s": 0.1467895281903684,
+                "mean_whole_pattern_match_percent": 52.109165746378004,
+                "minimum_stance_recall_percent": 13.636363636363635
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.300": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 15,
+                "mean_vx_rmse_m_s": 0.08286196691794746,
+                "mean_abs_average_yaw_rad_s": 0.060288718154297184,
+                "mean_yaw_rms_rad_s": 0.24749642824251283,
+                "mean_whole_pattern_match_percent": 43.36875,
+                "minimum_stance_recall_percent": 4.166666666666666
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 15,
+                "mean_vx_rmse_m_s": 0.08688966301089476,
+                "mean_abs_average_yaw_rad_s": 0.04402265665929154,
+                "mean_yaw_rms_rad_s": 0.23464613681003788,
+                "mean_whole_pattern_match_percent": 43.76602564102564,
+                "minimum_stance_recall_percent": 4.545454545454546
+              },
+              "vx_rmse_change_percent": 4.860729527378527
+            },
+            "switch": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.03687068080636657,
+                "mean_abs_average_yaw_rad_s": 0.009194833402258443,
+                "mean_yaw_rms_rad_s": 0.06641208863725002,
+                "mean_whole_pattern_match_percent": 73.19375000000001,
+                "minimum_stance_recall_percent": 69.6969696969697
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.03687068080636657,
+                "mean_abs_average_yaw_rad_s": 0.009194833402258443,
+                "mean_yaw_rms_rad_s": 0.06641208863725002,
+                "mean_whole_pattern_match_percent": 73.19375000000001,
+                "minimum_stance_recall_percent": 69.6969696969697
+              },
+              "vx_rmse_change_percent": 0.0
+            }
+          }
+        },
+        "aggressive": {
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/reference/aggressive-eval.json",
+          "original_sha256": "f59e7c600beb17b331aa9f748a7c26297a394e08b0462dd4f133557bb996664e",
+          "limited_evaluation": "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/baseline-aggressive.json",
+          "limited_sha256": "918b8eeec045b3a9f74ee0fe00d7193b3b32d2a5698b20d42bac07f19f511265",
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/gaits-20261206/trot-4/latest.pkl",
+            "--seconds",
+            "20",
+            "--slew-rate",
+            "15",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/baseline-aggressive.json",
+            "--randomized",
+            "--domain-profile",
+            "aggressive",
+            "--seeds",
+            "16",
+            "--seed-start",
+            "20001"
+          ],
+          "all_cases": {
+            "unlimited": {
+              "trials": 128,
+              "survived": 112,
+              "mean_vx_rmse_m_s": 0.0812740674692703,
+              "mean_abs_average_yaw_rad_s": 0.027161891472032716,
+              "mean_yaw_rms_rad_s": 0.15319372390247663,
+              "mean_whole_pattern_match_percent": 42.85418853794798,
+              "minimum_stance_recall_percent": 0.0
+            },
+            "limited": {
+              "trials": 128,
+              "survived": 114,
+              "mean_vx_rmse_m_s": 0.07960061911415806,
+              "mean_abs_average_yaw_rad_s": 0.028713927021152705,
+              "mean_yaw_rms_rad_s": 0.14772606218474718,
+              "mean_whole_pattern_match_percent": 43.094720882499715,
+              "minimum_stance_recall_percent": 0.0
+            },
+            "vx_rmse_change_percent": -2.0590188324768777
+          },
+          "moving_cases": {
+            "unlimited": {
+              "trials": 96,
+              "survived": 81,
+              "mean_vx_rmse_m_s": 0.09704296370741287,
+              "mean_abs_average_yaw_rad_s": 0.034537807538022776,
+              "mean_yaw_rms_rad_s": 0.18479404383061668,
+              "mean_whole_pattern_match_percent": 34.59959756773126,
+              "minimum_stance_recall_percent": 0.0
+            },
+            "limited": {
+              "trials": 96,
+              "survived": 83,
+              "mean_vx_rmse_m_s": 0.09477442520943631,
+              "mean_abs_average_yaw_rad_s": 0.03663837125003113,
+              "mean_yaw_rms_rad_s": 0.17785367635337268,
+              "mean_whole_pattern_match_percent": 35.010629224548424,
+              "minimum_stance_recall_percent": 0.0
+            },
+            "vx_rmse_change_percent": -2.337664073014367
+          },
+          "shared_survivors_all_cases": {
+            "unlimited": {
+              "trials": 112,
+              "survived": 112,
+              "mean_vx_rmse_m_s": 0.06397263372470904,
+              "mean_abs_average_yaw_rad_s": 0.017759092460060064,
+              "mean_yaw_rms_rad_s": 0.11052115366459588,
+              "mean_whole_pattern_match_percent": 46.403571428571425,
+              "minimum_stance_recall_percent": 0.2
+            },
+            "limited": {
+              "trials": 112,
+              "survived": 112,
+              "mean_vx_rmse_m_s": 0.0638896535294163,
+              "mean_abs_average_yaw_rad_s": 0.018232262035017942,
+              "mean_yaw_rms_rad_s": 0.11179726008585879,
+              "mean_whole_pattern_match_percent": 46.50982142857143,
+              "minimum_stance_recall_percent": 0.2
+            },
+            "vx_rmse_change_percent": -0.12971201975181534
+          },
+          "shared_survivors_moving_cases": {
+            "unlimited": {
+              "trials": 81,
+              "survived": 81,
+              "mean_vx_rmse_m_s": 0.07691925774621203,
+              "mean_abs_average_yaw_rad_s": 0.022651235823874724,
+              "mean_yaw_rms_rad_s": 0.13198862704649084,
+              "mean_whole_pattern_match_percent": 38.141975308641975,
+              "minimum_stance_recall_percent": 34.505862646566165
+            },
+            "limited": {
+              "trials": 81,
+              "survived": 81,
+              "mean_vx_rmse_m_s": 0.07677475028636936,
+              "mean_abs_average_yaw_rad_s": 0.02329549476524632,
+              "mean_yaw_rms_rad_s": 0.13380614369448754,
+              "mean_whole_pattern_match_percent": 38.262962962962966,
+              "minimum_stance_recall_percent": 31.65829145728643
+            },
+            "vx_rmse_change_percent": -0.18786902536092054
+          },
+          "survival_regressions": [],
+          "recovered_failures": [
+            {
+              "case": "20010/-0.150",
+              "unlimited_fall_seconds": 7.1599999999994335
+            },
+            {
+              "case": "20010/-0.300",
+              "unlimited_fall_seconds": 14.900000000001645
+            }
+          ],
+          "both_failed": [
+            {
+              "case": "20002/+0.075",
+              "unlimited_fall_seconds": 6.259999999999533,
+              "limited_fall_seconds": 6.579999999999497
+            },
+            {
+              "case": "20002/-0.075",
+              "unlimited_fall_seconds": 0.8800000000000007,
+              "limited_fall_seconds": 0.8000000000000006
+            },
+            {
+              "case": "20002/+0.150",
+              "unlimited_fall_seconds": 1.5400000000000011,
+              "limited_fall_seconds": 1.5400000000000011
+            },
+            {
+              "case": "20002/-0.150",
+              "unlimited_fall_seconds": 0.6600000000000005,
+              "limited_fall_seconds": 0.6800000000000005
+            },
+            {
+              "case": "20002/+0.300",
+              "unlimited_fall_seconds": 0.6000000000000004,
+              "limited_fall_seconds": 0.6000000000000004
+            },
+            {
+              "case": "20002/-0.300",
+              "unlimited_fall_seconds": 0.5400000000000004,
+              "limited_fall_seconds": 0.5400000000000004
+            },
+            {
+              "case": "20002/switch",
+              "unlimited_fall_seconds": 6.419999999999515,
+              "limited_fall_seconds": 7.239999999999425
+            },
+            {
+              "case": "20003/+0.300",
+              "unlimited_fall_seconds": 7.199999999999429,
+              "limited_fall_seconds": 7.199999999999429
+            },
+            {
+              "case": "20005/+0.150",
+              "unlimited_fall_seconds": 1.1400000000000008,
+              "limited_fall_seconds": 1.1400000000000008
+            },
+            {
+              "case": "20005/+0.300",
+              "unlimited_fall_seconds": 0.9200000000000007,
+              "limited_fall_seconds": 0.9200000000000007
+            },
+            {
+              "case": "20007/+0.150",
+              "unlimited_fall_seconds": 0.9200000000000007,
+              "limited_fall_seconds": 0.9200000000000007
+            },
+            {
+              "case": "20007/+0.300",
+              "unlimited_fall_seconds": 1.260000000000001,
+              "limited_fall_seconds": 1.260000000000001
+            },
+            {
+              "case": "20007/-0.300",
+              "unlimited_fall_seconds": 1.1600000000000008,
+              "limited_fall_seconds": 1.0600000000000007
+            },
+            {
+              "case": "20009/+0.300",
+              "unlimited_fall_seconds": 1.8000000000000014,
+              "limited_fall_seconds": 1.8000000000000014
+            }
+          ],
+          "limited_joint_updates": 368,
+          "total_joint_updates": 462456,
+          "limited_fraction": 0.000795751379590707,
+          "peak_applied_slew_including_startup_rad_s": 15.0,
+          "per_command": {
+            "+0.000": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.008278334972521133,
+                "mean_abs_average_yaw_rad_s": 0.0016510850684774044,
+                "mean_yaw_rms_rad_s": 0.02064804671470282,
+                "mean_whole_pattern_match_percent": 77.35625,
+                "minimum_stance_recall_percent": 0.2
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.008309253847231779,
+                "mean_abs_average_yaw_rad_s": 0.0016998548988336288,
+                "mean_yaw_rms_rad_s": 0.020558580569151306,
+                "mean_whole_pattern_match_percent": 77.24375,
+                "minimum_stance_recall_percent": 0.2
+              },
+              "vx_rmse_change_percent": 0.3734914667415268
+            },
+            "+0.075": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 15,
+                "mean_vx_rmse_m_s": 0.05105495635457652,
+                "mean_abs_average_yaw_rad_s": 0.023370488900547905,
+                "mean_yaw_rms_rad_s": 0.0864880164415055,
+                "mean_whole_pattern_match_percent": 33.57663738019169,
+                "minimum_stance_recall_percent": 0.5181347150259068
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 15,
+                "mean_vx_rmse_m_s": 0.05123916105738434,
+                "mean_abs_average_yaw_rad_s": 0.023714362290205668,
+                "mean_yaw_rms_rad_s": 0.08652223124318127,
+                "mean_whole_pattern_match_percent": 33.56941489361702,
+                "minimum_stance_recall_percent": 0.5076142131979695
+              },
+              "vx_rmse_change_percent": 0.3607969058449845
+            },
+            "-0.075": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 15,
+                "mean_vx_rmse_m_s": 0.06902661522447756,
+                "mean_abs_average_yaw_rad_s": 0.01244164612208603,
+                "mean_yaw_rms_rad_s": 0.11095978714449067,
+                "mean_whole_pattern_match_percent": 31.142045454545453,
+                "minimum_stance_recall_percent": 4.166666666666666
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 15,
+                "mean_vx_rmse_m_s": 0.06893532971634364,
+                "mean_abs_average_yaw_rad_s": 0.012625361216234603,
+                "mean_yaw_rms_rad_s": 0.10940177864705253,
+                "mean_whole_pattern_match_percent": 31.118750000000002,
+                "minimum_stance_recall_percent": 5.0
+              },
+              "vx_rmse_change_percent": -0.13224682658573572
+            },
+            "+0.150": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 13,
+                "mean_vx_rmse_m_s": 0.08508803558533984,
+                "mean_abs_average_yaw_rad_s": 0.019300704527394415,
+                "mean_yaw_rms_rad_s": 0.12989835467091876,
+                "mean_whole_pattern_match_percent": 37.12315943019605,
+                "minimum_stance_recall_percent": 0.0
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 13,
+                "mean_vx_rmse_m_s": 0.08508803558533984,
+                "mean_abs_average_yaw_rad_s": 0.019300704527394415,
+                "mean_yaw_rms_rad_s": 0.12989835467091876,
+                "mean_whole_pattern_match_percent": 37.12315943019605,
+                "minimum_stance_recall_percent": 0.0
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.150": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 14,
+                "mean_vx_rmse_m_s": 0.09152808084864089,
+                "mean_abs_average_yaw_rad_s": 0.02019999648903588,
+                "mean_yaw_rms_rad_s": 0.17840426745241156,
+                "mean_whole_pattern_match_percent": 34.94141061452514,
+                "minimum_stance_recall_percent": 6.25
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 15,
+                "mean_vx_rmse_m_s": 0.07938059446806327,
+                "mean_abs_average_yaw_rad_s": 0.024104965385263088,
+                "mean_yaw_rms_rad_s": 0.1520989304113692,
+                "mean_whole_pattern_match_percent": 37.13125,
+                "minimum_stance_recall_percent": 5.88235294117647
+              },
+              "vx_rmse_change_percent": -13.27186833586712
+            },
+            "+0.300": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 11,
+                "mean_vx_rmse_m_s": 0.14583535142523354,
+                "mean_abs_average_yaw_rad_s": 0.04245103054835899,
+                "mean_yaw_rms_rad_s": 0.27335840490947577,
+                "mean_whole_pattern_match_percent": 38.316601966873705,
+                "minimum_stance_recall_percent": 2.7027027027027026
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 11,
+                "mean_vx_rmse_m_s": 0.14583535142523354,
+                "mean_abs_average_yaw_rad_s": 0.04245103054835899,
+                "mean_yaw_rms_rad_s": 0.27335840490947577,
+                "mean_whole_pattern_match_percent": 38.316601966873705,
+                "minimum_stance_recall_percent": 2.7027027027027026
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.300": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 13,
+                "mean_vx_rmse_m_s": 0.13972474280620886,
+                "mean_abs_average_yaw_rad_s": 0.08946297864071341,
+                "mean_yaw_rms_rad_s": 0.32965543236489786,
+                "mean_whole_pattern_match_percent": 32.497730560055544,
+                "minimum_stance_recall_percent": 3.125
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 14,
+                "mean_vx_rmse_m_s": 0.1381680790042533,
+                "mean_abs_average_yaw_rad_s": 0.09763380353273,
+                "mean_yaw_rms_rad_s": 0.31584235823823853,
+                "mean_whole_pattern_match_percent": 32.80459905660377,
+                "minimum_stance_recall_percent": 3.7037037037037033
+              },
+              "vx_rmse_change_percent": -1.114093159659335
+            },
+            "switch": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 15,
+                "mean_vx_rmse_m_s": 0.059656422537163946,
+                "mean_abs_average_yaw_rad_s": 0.008417201479647703,
+                "mean_yaw_rms_rad_s": 0.0961374815214102,
+                "mean_whole_pattern_match_percent": 57.87967289719626,
+                "minimum_stance_recall_percent": 47.66899766899767
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 15,
+                "mean_vx_rmse_m_s": 0.05984914780941476,
+                "mean_abs_average_yaw_rad_s": 0.008181333770201233,
+                "mean_yaw_rms_rad_s": 0.09412785878859009,
+                "mean_whole_pattern_match_percent": 57.45024171270718,
+                "minimum_stance_recall_percent": 47.66899766899767
+              },
+              "vx_rmse_change_percent": 0.3230587153139286
+            }
+          }
+        }
+      }
+    },
+    "mild": {
+      "checkpoint": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/latest.pkl",
+      "checkpoint_sha256": "5c4ddfcf1bc640a9f466a2b688bd8ac471d3ad3bedddacd809c08e5cfda29d2a",
+      "onnx": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/actor.onnx",
+      "onnx_sha256": "ecd697c22d9ea1d228bbffbf5bc0e025a97866b0b41a137640cd3038936cb412",
+      "training_steps": 30105600,
+      "profiles": {
+        "nominal": {
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/native-eval.json",
+          "original_sha256": "e8616e9789110bc0df084c8e3840bfb8f75ed4437dccd618680bbc0db20bb2ba",
+          "limited_evaluation": "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/mild-nominal.json",
+          "limited_sha256": "835ec55a629f11d3abb8c38c7cc6d0271d9e4dbf95de8e91a779ba8bb0b23348",
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/latest.pkl",
+            "--seconds",
+            "20",
+            "--slew-rate",
+            "15",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/mild-nominal.json",
+            "--onnx",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/actor.onnx"
+          ],
+          "all_cases": {
+            "unlimited": {
+              "trials": 8,
+              "survived": 8,
+              "mean_vx_rmse_m_s": 0.02399030313374549,
+              "mean_abs_average_yaw_rad_s": 0.009363735496974997,
+              "mean_yaw_rms_rad_s": 0.05894568123029344,
+              "mean_whole_pattern_match_percent": 68.475,
+              "minimum_stance_recall_percent": 75.87939698492463
+            },
+            "limited": {
+              "trials": 8,
+              "survived": 8,
+              "mean_vx_rmse_m_s": 0.02421313126006827,
+              "mean_abs_average_yaw_rad_s": 0.009238643896470044,
+              "mean_yaw_rms_rad_s": 0.05976893580303962,
+              "mean_whole_pattern_match_percent": 68.21249999999999,
+              "minimum_stance_recall_percent": 75.37688442211056
+            },
+            "vx_rmse_change_percent": 0.9288258054953147
+          },
+          "moving_cases": {
+            "unlimited": {
+              "trials": 6,
+              "survived": 6,
+              "mean_vx_rmse_m_s": 0.025686945710665376,
+              "mean_abs_average_yaw_rad_s": 0.00965513684818609,
+              "mean_yaw_rms_rad_s": 0.06548374696938064,
+              "mean_whole_pattern_match_percent": 61.04999999999999,
+              "minimum_stance_recall_percent": 75.87939698492463
+            },
+            "limited": {
+              "trials": 6,
+              "survived": 6,
+              "mean_vx_rmse_m_s": 0.025984049879095746,
+              "mean_abs_average_yaw_rad_s": 0.009488348047512817,
+              "mean_yaw_rms_rad_s": 0.06658141973304223,
+              "mean_whole_pattern_match_percent": 60.699999999999996,
+              "minimum_stance_recall_percent": 75.37688442211056
+            },
+            "vx_rmse_change_percent": 1.1566348594999054
+          },
+          "shared_survivors_all_cases": {
+            "unlimited": {
+              "trials": 8,
+              "survived": 8,
+              "mean_vx_rmse_m_s": 0.02399030313374549,
+              "mean_abs_average_yaw_rad_s": 0.009363735496974997,
+              "mean_yaw_rms_rad_s": 0.05894568123029344,
+              "mean_whole_pattern_match_percent": 68.475,
+              "minimum_stance_recall_percent": 75.87939698492463
+            },
+            "limited": {
+              "trials": 8,
+              "survived": 8,
+              "mean_vx_rmse_m_s": 0.02421313126006827,
+              "mean_abs_average_yaw_rad_s": 0.009238643896470044,
+              "mean_yaw_rms_rad_s": 0.05976893580303962,
+              "mean_whole_pattern_match_percent": 68.21249999999999,
+              "minimum_stance_recall_percent": 75.37688442211056
+            },
+            "vx_rmse_change_percent": 0.9288258054953147
+          },
+          "shared_survivors_moving_cases": {
+            "unlimited": {
+              "trials": 6,
+              "survived": 6,
+              "mean_vx_rmse_m_s": 0.025686945710665376,
+              "mean_abs_average_yaw_rad_s": 0.00965513684818609,
+              "mean_yaw_rms_rad_s": 0.06548374696938064,
+              "mean_whole_pattern_match_percent": 61.04999999999999,
+              "minimum_stance_recall_percent": 75.87939698492463
+            },
+            "limited": {
+              "trials": 6,
+              "survived": 6,
+              "mean_vx_rmse_m_s": 0.025984049879095746,
+              "mean_abs_average_yaw_rad_s": 0.009488348047512817,
+              "mean_yaw_rms_rad_s": 0.06658141973304223,
+              "mean_whole_pattern_match_percent": 60.699999999999996,
+              "minimum_stance_recall_percent": 75.37688442211056
+            },
+            "vx_rmse_change_percent": 1.1566348594999054
+          },
+          "survival_regressions": [],
+          "recovered_failures": [],
+          "both_failed": [],
+          "limited_joint_updates": 22,
+          "total_joint_updates": 32000,
+          "limited_fraction": 0.0006875,
+          "peak_applied_slew_including_startup_rad_s": 15.0,
+          "per_command": {
+            "+0.000": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.011451271313240464,
+                "mean_abs_average_yaw_rad_s": 0.004844465562800008,
+                "mean_yaw_rms_rad_s": 0.017255041910422392,
+                "mean_whole_pattern_match_percent": 99.7,
+                "minimum_stance_recall_percent": 99.7
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.011451271313240464,
+                "mean_abs_average_yaw_rad_s": 0.004844465562800008,
+                "mean_yaw_rms_rad_s": 0.017255041910422392,
+                "mean_whole_pattern_match_percent": 99.7,
+                "minimum_stance_recall_percent": 99.7
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "+0.075": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.02110275222792106,
+                "mean_abs_average_yaw_rad_s": 0.0003054372883403299,
+                "mean_yaw_rms_rad_s": 0.033553044789806315,
+                "mean_whole_pattern_match_percent": 61.7,
+                "minimum_stance_recall_percent": 83.5236541598695
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.02110275222792106,
+                "mean_abs_average_yaw_rad_s": 0.0003054372883403299,
+                "mean_yaw_rms_rad_s": 0.033553044789806315,
+                "mean_whole_pattern_match_percent": 61.7,
+                "minimum_stance_recall_percent": 83.5236541598695
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.075": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.02093170265318643,
+                "mean_abs_average_yaw_rad_s": 0.0022584699419695444,
+                "mean_yaw_rms_rad_s": 0.028920113372632224,
+                "mean_whole_pattern_match_percent": 48.199999999999996,
+                "minimum_stance_recall_percent": 84.67741935483872
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.020849179605499427,
+                "mean_abs_average_yaw_rad_s": 0.0022056501409670505,
+                "mean_yaw_rms_rad_s": 0.029455235136383727,
+                "mean_whole_pattern_match_percent": 45.0,
+                "minimum_stance_recall_percent": 84.35483870967741
+              },
+              "vx_rmse_change_percent": -0.3942490921752029
+            },
+            "+0.150": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.0247328456500272,
+                "mean_abs_average_yaw_rad_s": 0.010997374532913698,
+                "mean_yaw_rms_rad_s": 0.05848671622134027,
+                "mean_whole_pattern_match_percent": 63.800000000000004,
+                "minimum_stance_recall_percent": 80.36605657237936
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.0247328456500272,
+                "mean_abs_average_yaw_rad_s": 0.010997374532913698,
+                "mean_yaw_rms_rad_s": 0.05848671622134027,
+                "mean_whole_pattern_match_percent": 63.800000000000004,
+                "minimum_stance_recall_percent": 80.36605657237936
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.150": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.022560065613944302,
+                "mean_abs_average_yaw_rad_s": 0.013739887492482896,
+                "mean_yaw_rms_rad_s": 0.06742885047771721,
+                "mean_whole_pattern_match_percent": 58.599999999999994,
+                "minimum_stance_recall_percent": 80.19966722129783
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.02465312957107486,
+                "mean_abs_average_yaw_rad_s": 0.015275753295482652,
+                "mean_yaw_rms_rad_s": 0.07091366951002406,
+                "mean_whole_pattern_match_percent": 58.4,
+                "minimum_stance_recall_percent": 80.36605657237936
+              },
+              "vx_rmse_change_percent": 9.27773878386613
+            },
+            "+0.300": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.026046731740889797,
+                "mean_abs_average_yaw_rad_s": 0.012860643286230464,
+                "mean_yaw_rms_rad_s": 0.09152055091770948,
+                "mean_whole_pattern_match_percent": 73.9,
+                "minimum_stance_recall_percent": 80.96026490066225
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.026046731740889797,
+                "mean_abs_average_yaw_rad_s": 0.012860643286230464,
+                "mean_yaw_rms_rad_s": 0.09152055091770948,
+                "mean_whole_pattern_match_percent": 73.9,
+                "minimum_stance_recall_percent": 80.96026490066225
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.300": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.038747576378023466,
+                "mean_abs_average_yaw_rad_s": 0.017769008547179607,
+                "mean_yaw_rms_rad_s": 0.11299320603707837,
+                "mean_whole_pattern_match_percent": 60.099999999999994,
+                "minimum_stance_recall_percent": 75.87939698492463
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.03851966047916213,
+                "mean_abs_average_yaw_rad_s": 0.01528522974114271,
+                "mean_yaw_rms_rad_s": 0.1155593018229895,
+                "mean_whole_pattern_match_percent": 61.4,
+                "minimum_stance_recall_percent": 75.37688442211056
+              },
+              "vx_rmse_change_percent": -0.588206851024109
+            },
+            "switch": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.026349479492731226,
+                "mean_abs_average_yaw_rad_s": 0.012134597323883438,
+                "mean_yaw_rms_rad_s": 0.061407926115641234,
+                "mean_whole_pattern_match_percent": 81.8,
+                "minimum_stance_recall_percent": 92.8904428904429
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.026349479492731226,
+                "mean_abs_average_yaw_rad_s": 0.012134597323883438,
+                "mean_yaw_rms_rad_s": 0.061407926115641234,
+                "mean_whole_pattern_match_percent": 81.8,
+                "minimum_stance_recall_percent": 92.8904428904429
+              },
+              "vx_rmse_change_percent": 0.0
+            }
+          }
+        },
+        "mild": {
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/mild-eval.json",
+          "original_sha256": "eb8dd5083e18dd9221c13957c6d9ff877dd5261ac92cab4dc8a9aaeb2292fc4c",
+          "limited_evaluation": "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/mild-mild.json",
+          "limited_sha256": "591bfb299bc5fca486ad100ad920256ae3533931b5b4debdbc8cd6370b1de39c",
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/latest.pkl",
+            "--seconds",
+            "20",
+            "--slew-rate",
+            "15",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/mild-mild.json",
+            "--randomized",
+            "--domain-profile",
+            "mild",
+            "--seeds",
+            "16",
+            "--seed-start",
+            "20001"
+          ],
+          "all_cases": {
+            "unlimited": {
+              "trials": 128,
+              "survived": 128,
+              "mean_vx_rmse_m_s": 0.027940441103967616,
+              "mean_abs_average_yaw_rad_s": 0.013672269446711054,
+              "mean_yaw_rms_rad_s": 0.06849828093472628,
+              "mean_whole_pattern_match_percent": 63.764062499999994,
+              "minimum_stance_recall_percent": 33.1
+            },
+            "limited": {
+              "trials": 128,
+              "survived": 128,
+              "mean_vx_rmse_m_s": 0.02839657332371878,
+              "mean_abs_average_yaw_rad_s": 0.013644401060763513,
+              "mean_yaw_rms_rad_s": 0.06815691892989717,
+              "mean_whole_pattern_match_percent": 63.8171875,
+              "minimum_stance_recall_percent": 33.1
+            },
+            "vx_rmse_change_percent": 1.6325161727185122
+          },
+          "moving_cases": {
+            "unlimited": {
+              "trials": 96,
+              "survived": 96,
+              "mean_vx_rmse_m_s": 0.030835710642770197,
+              "mean_abs_average_yaw_rad_s": 0.01568563028922384,
+              "mean_yaw_rms_rad_s": 0.07684044391700956,
+              "mean_whole_pattern_match_percent": 56.10208333333334,
+              "minimum_stance_recall_percent": 60.46901172529313
+            },
+            "limited": {
+              "trials": 96,
+              "survived": 96,
+              "mean_vx_rmse_m_s": 0.03144496414391218,
+              "mean_abs_average_yaw_rad_s": 0.015660467555779684,
+              "mean_yaw_rms_rad_s": 0.07635409861116806,
+              "mean_whole_pattern_match_percent": 56.184374999999996,
+              "minimum_stance_recall_percent": 60.80402010050251
+            },
+            "vx_rmse_change_percent": 1.9758049626296792
+          },
+          "shared_survivors_all_cases": {
+            "unlimited": {
+              "trials": 128,
+              "survived": 128,
+              "mean_vx_rmse_m_s": 0.027940441103967616,
+              "mean_abs_average_yaw_rad_s": 0.013672269446711054,
+              "mean_yaw_rms_rad_s": 0.06849828093472628,
+              "mean_whole_pattern_match_percent": 63.764062499999994,
+              "minimum_stance_recall_percent": 33.1
+            },
+            "limited": {
+              "trials": 128,
+              "survived": 128,
+              "mean_vx_rmse_m_s": 0.02839657332371878,
+              "mean_abs_average_yaw_rad_s": 0.013644401060763513,
+              "mean_yaw_rms_rad_s": 0.06815691892989717,
+              "mean_whole_pattern_match_percent": 63.8171875,
+              "minimum_stance_recall_percent": 33.1
+            },
+            "vx_rmse_change_percent": 1.6325161727185122
+          },
+          "shared_survivors_moving_cases": {
+            "unlimited": {
+              "trials": 96,
+              "survived": 96,
+              "mean_vx_rmse_m_s": 0.030835710642770197,
+              "mean_abs_average_yaw_rad_s": 0.01568563028922384,
+              "mean_yaw_rms_rad_s": 0.07684044391700956,
+              "mean_whole_pattern_match_percent": 56.10208333333334,
+              "minimum_stance_recall_percent": 60.46901172529313
+            },
+            "limited": {
+              "trials": 96,
+              "survived": 96,
+              "mean_vx_rmse_m_s": 0.03144496414391218,
+              "mean_abs_average_yaw_rad_s": 0.015660467555779684,
+              "mean_yaw_rms_rad_s": 0.07635409861116806,
+              "mean_whole_pattern_match_percent": 56.184374999999996,
+              "minimum_stance_recall_percent": 60.80402010050251
+            },
+            "vx_rmse_change_percent": 1.9758049626296792
+          },
+          "survival_regressions": [],
+          "recovered_failures": [],
+          "both_failed": [],
+          "limited_joint_updates": 471,
+          "total_joint_updates": 512000,
+          "limited_fraction": 0.000919921875,
+          "peak_applied_slew_including_startup_rad_s": 15.0,
+          "per_command": {
+            "+0.000": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.009972309695508082,
+                "mean_abs_average_yaw_rad_s": 0.004014930181833563,
+                "mean_yaw_rms_rad_s": 0.02020840380472973,
+                "mean_whole_pattern_match_percent": 94.83125,
+                "minimum_stance_recall_percent": 33.1
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.009987710168265211,
+                "mean_abs_average_yaw_rad_s": 0.003994806331139823,
+                "mean_yaw_rms_rad_s": 0.020267553541059132,
+                "mean_whole_pattern_match_percent": 94.825,
+                "minimum_stance_recall_percent": 33.1
+              },
+              "vx_rmse_change_percent": 0.1544323554659055
+            },
+            "+0.075": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.023215780710105962,
+                "mean_abs_average_yaw_rad_s": 0.008505567216008049,
+                "mean_yaw_rms_rad_s": 0.039184681712624875,
+                "mean_whole_pattern_match_percent": 53.47500000000001,
+                "minimum_stance_recall_percent": 78.62969004893964
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.023215780710105962,
+                "mean_abs_average_yaw_rad_s": 0.008505567216008049,
+                "mean_yaw_rms_rad_s": 0.039184681712624875,
+                "mean_whole_pattern_match_percent": 53.47500000000001,
+                "minimum_stance_recall_percent": 78.62969004893964
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.075": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.025983428483525053,
+                "mean_abs_average_yaw_rad_s": 0.011068637110001237,
+                "mean_yaw_rms_rad_s": 0.03862220831718726,
+                "mean_whole_pattern_match_percent": 47.26875,
+                "minimum_stance_recall_percent": 82.58064516129032
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.025779310839971536,
+                "mean_abs_average_yaw_rad_s": 0.010964609204274802,
+                "mean_yaw_rms_rad_s": 0.037560452245161025,
+                "mean_whole_pattern_match_percent": 47.48125,
+                "minimum_stance_recall_percent": 82.9032258064516
+              },
+              "vx_rmse_change_percent": -0.7855685545228863
+            },
+            "+0.150": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.02695398727931278,
+                "mean_abs_average_yaw_rad_s": 0.015357606163439542,
+                "mean_yaw_rms_rad_s": 0.063194446544738,
+                "mean_whole_pattern_match_percent": 58.537499999999994,
+                "minimum_stance_recall_percent": 67.60797342192691
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.02695398727931278,
+                "mean_abs_average_yaw_rad_s": 0.015357606163439542,
+                "mean_yaw_rms_rad_s": 0.063194446544738,
+                "mean_whole_pattern_match_percent": 58.537499999999994,
+                "minimum_stance_recall_percent": 67.60797342192691
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.150": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.030701481337977413,
+                "mean_abs_average_yaw_rad_s": 0.01344118373231577,
+                "mean_yaw_rms_rad_s": 0.07708704984413413,
+                "mean_whole_pattern_match_percent": 53.8125,
+                "minimum_stance_recall_percent": 74.91694352159467
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.031406108624053006,
+                "mean_abs_average_yaw_rad_s": 0.01325855988620146,
+                "mean_yaw_rms_rad_s": 0.07414005759119634,
+                "mean_whole_pattern_match_percent": 53.7625,
+                "minimum_stance_recall_percent": 74.91694352159467
+              },
+              "vx_rmse_change_percent": 2.2950921433356974
+            },
+            "+0.300": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.03436312733337828,
+                "mean_abs_average_yaw_rad_s": 0.015719473217830692,
+                "mean_yaw_rms_rad_s": 0.09437936752167067,
+                "mean_whole_pattern_match_percent": 64.9,
+                "minimum_stance_recall_percent": 61.423841059602644
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.03433775549957077,
+                "mean_abs_average_yaw_rad_s": 0.015722780379459927,
+                "mean_yaw_rms_rad_s": 0.09437731722276005,
+                "mean_whole_pattern_match_percent": 65.03125,
+                "minimum_stance_recall_percent": 61.423841059602644
+              },
+              "vx_rmse_change_percent": -0.07383447251863018
+            },
+            "-0.300": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.0437964587123217,
+                "mean_abs_average_yaw_rad_s": 0.030021314295747736,
+                "mean_yaw_rms_rad_s": 0.14857490956170238,
+                "mean_whole_pattern_match_percent": 58.61875,
+                "minimum_stance_recall_percent": 60.46901172529313
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.046976841910459026,
+                "mean_abs_average_yaw_rad_s": 0.030153682485294327,
+                "mean_yaw_rms_rad_s": 0.14966763635052802,
+                "mean_whole_pattern_match_percent": 58.818749999999994,
+                "minimum_stance_recall_percent": 60.80402010050251
+              },
+              "vx_rmse_change_percent": 7.261735975111061
+            },
+            "switch": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.028536955279611656,
+                "mean_abs_average_yaw_rad_s": 0.011249443656511844,
+                "mean_yaw_rms_rad_s": 0.06673518017102313,
+                "mean_whole_pattern_match_percent": 78.66875,
+                "minimum_stance_recall_percent": 84.61538461538461
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.028515091558011935,
+                "mean_abs_average_yaw_rad_s": 0.011197596820290177,
+                "mean_yaw_rms_rad_s": 0.06686320623110992,
+                "mean_whole_pattern_match_percent": 78.60625,
+                "minimum_stance_recall_percent": 84.61538461538461
+              },
+              "vx_rmse_change_percent": -0.07661546715651557
+            }
+          }
+        },
+        "aggressive": {
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/aggressive-eval.json",
+          "original_sha256": "19213a6e80e3a74935906ba9468db16b0b9c978ce8bde6989f02f39fbaae8d01",
+          "limited_evaluation": "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/mild-aggressive.json",
+          "limited_sha256": "d495c34b9f7012a585f46300a5a9f52f0e173eeab73e7ee33dc80ba10ed1c4a1",
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/latest.pkl",
+            "--seconds",
+            "20",
+            "--slew-rate",
+            "15",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/mild-aggressive.json",
+            "--randomized",
+            "--domain-profile",
+            "aggressive",
+            "--seeds",
+            "16",
+            "--seed-start",
+            "20001"
+          ],
+          "all_cases": {
+            "unlimited": {
+              "trials": 128,
+              "survived": 124,
+              "mean_vx_rmse_m_s": 0.05268068190680308,
+              "mean_abs_average_yaw_rad_s": 0.020681952323376586,
+              "mean_yaw_rms_rad_s": 0.10518379167523384,
+              "mean_whole_pattern_match_percent": 44.843316997031955,
+              "minimum_stance_recall_percent": 0.3
+            },
+            "limited": {
+              "trials": 128,
+              "survived": 124,
+              "mean_vx_rmse_m_s": 0.05289900664389082,
+              "mean_abs_average_yaw_rad_s": 0.020770271824430055,
+              "mean_yaw_rms_rad_s": 0.10431936162385771,
+              "mean_whole_pattern_match_percent": 44.7724591761179,
+              "minimum_stance_recall_percent": 0.3
+            },
+            "vx_rmse_change_percent": 0.414430355085349
+          },
+          "moving_cases": {
+            "unlimited": {
+              "trials": 96,
+              "survived": 92,
+              "mean_vx_rmse_m_s": 0.06137382279273009,
+              "mean_abs_average_yaw_rad_s": 0.02423293659955005,
+              "mean_yaw_rms_rad_s": 0.12106616174434008,
+              "mean_whole_pattern_match_percent": 43.14942266270928,
+              "minimum_stance_recall_percent": 31.57894736842105
+            },
+            "limited": {
+              "trials": 96,
+              "survived": 92,
+              "mean_vx_rmse_m_s": 0.061666587464841514,
+              "mean_abs_average_yaw_rad_s": 0.024320421465853583,
+              "mean_yaw_rms_rad_s": 0.1199951885280671,
+              "mean_whole_pattern_match_percent": 43.04973723482386,
+              "minimum_stance_recall_percent": 30.318257956448914
+            },
+            "vx_rmse_change_percent": 0.47701879855217566
+          },
+          "shared_survivors_all_cases": {
+            "unlimited": {
+              "trials": 124,
+              "survived": 124,
+              "mean_vx_rmse_m_s": 0.04902837778608678,
+              "mean_abs_average_yaw_rad_s": 0.019282540231270528,
+              "mean_yaw_rms_rad_s": 0.09846234939369478,
+              "mean_whole_pattern_match_percent": 45.14193548387097,
+              "minimum_stance_recall_percent": 0.3
+            },
+            "limited": {
+              "trials": 124,
+              "survived": 124,
+              "mean_vx_rmse_m_s": 0.04921105662172929,
+              "mean_abs_average_yaw_rad_s": 0.01945955141649364,
+              "mean_yaw_rms_rad_s": 0.09756478599777971,
+              "mean_whole_pattern_match_percent": 45.07822580645161,
+              "minimum_stance_recall_percent": 0.3
+            },
+            "vx_rmse_change_percent": 0.37259816435197823
+          },
+          "shared_survivors_moving_cases": {
+            "unlimited": {
+              "trials": 92,
+              "survived": 92,
+              "mean_vx_rmse_m_s": 0.05682911466854407,
+              "mean_abs_average_yaw_rad_s": 0.0225011630961103,
+              "mean_yaw_rms_rad_s": 0.11269736432440074,
+              "mean_whole_pattern_match_percent": 43.47826086956522,
+              "minimum_stance_recall_percent": 32.32830820770519
+            },
+            "limited": {
+              "trials": 92,
+              "survived": 92,
+              "mean_vx_rmse_m_s": 0.057077071383708614,
+              "mean_abs_average_yaw_rad_s": 0.02270815263956639,
+              "mean_yaw_rms_rad_s": 0.11157275298440587,
+              "mean_whole_pattern_match_percent": 43.38695652173913,
+              "minimum_stance_recall_percent": 30.318257956448914
+            },
+            "vx_rmse_change_percent": 0.4363198628216436
+          },
+          "survival_regressions": [],
+          "recovered_failures": [],
+          "both_failed": [
+            {
+              "case": "20002/+0.300",
+              "unlimited_fall_seconds": 7.039999999999447,
+              "limited_fall_seconds": 7.039999999999447
+            },
+            {
+              "case": "20003/+0.300",
+              "unlimited_fall_seconds": 15.880000000001973,
+              "limited_fall_seconds": 15.960000000002
+            },
+            {
+              "case": "20005/+0.300",
+              "unlimited_fall_seconds": 16.94000000000149,
+              "limited_fall_seconds": 16.94000000000149
+            },
+            {
+              "case": "20009/+0.300",
+              "unlimited_fall_seconds": 4.219999999999757,
+              "limited_fall_seconds": 4.219999999999757
+            }
+          ],
+          "limited_joint_updates": 400,
+          "total_joint_updates": 504832,
+          "limited_fraction": 0.000792342799188641,
+          "peak_applied_slew_including_startup_rad_s": 15.0,
+          "per_command": {
+            "+0.000": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.011493599211639154,
+                "mean_abs_average_yaw_rad_s": 0.0036518859054489716,
+                "mean_yaw_rms_rad_s": 0.0277885099304822,
+                "mean_whole_pattern_match_percent": 49.693749999999994,
+                "minimum_stance_recall_percent": 0.3
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.011369470564963482,
+                "mean_abs_average_yaw_rad_s": 0.0036823256213529662,
+                "mean_yaw_rms_rad_s": 0.027508259662786257,
+                "mean_whole_pattern_match_percent": 49.7,
+                "minimum_stance_recall_percent": 0.3
+              },
+              "vx_rmse_change_percent": -1.0799806430519365
+            },
+            "+0.075": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.030327501246518465,
+                "mean_abs_average_yaw_rad_s": 0.01272687273462457,
+                "mean_yaw_rms_rad_s": 0.05874537493823966,
+                "mean_whole_pattern_match_percent": 45.11875,
+                "minimum_stance_recall_percent": 66.557911908646
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.030360843762827248,
+                "mean_abs_average_yaw_rad_s": 0.012738092930480872,
+                "mean_yaw_rms_rad_s": 0.05878203680197363,
+                "mean_whole_pattern_match_percent": 45.1125,
+                "minimum_stance_recall_percent": 66.557911908646
+              },
+              "vx_rmse_change_percent": 0.10994152151790892
+            },
+            "-0.075": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.040834905335612307,
+                "mean_abs_average_yaw_rad_s": 0.01677331346791418,
+                "mean_yaw_rms_rad_s": 0.06481081793130307,
+                "mean_whole_pattern_match_percent": 36.9,
+                "minimum_stance_recall_percent": 40.78303425774878
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.040736722598161156,
+                "mean_abs_average_yaw_rad_s": 0.016725813658536287,
+                "mean_yaw_rms_rad_s": 0.06342874945278455,
+                "mean_whole_pattern_match_percent": 36.8375,
+                "minimum_stance_recall_percent": 41.598694942903755
+              },
+              "vx_rmse_change_percent": -0.24043826389263945
+            },
+            "+0.150": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.04121462038440326,
+                "mean_abs_average_yaw_rad_s": 0.021675762008872394,
+                "mean_yaw_rms_rad_s": 0.08337354131424489,
+                "mean_whole_pattern_match_percent": 50.212500000000006,
+                "minimum_stance_recall_percent": 53.57737104825291
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.04121462038440326,
+                "mean_abs_average_yaw_rad_s": 0.021675762008872394,
+                "mean_yaw_rms_rad_s": 0.08337354131424489,
+                "mean_whole_pattern_match_percent": 50.212500000000006,
+                "minimum_stance_recall_percent": 53.57737104825291
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.150": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.06211032487929342,
+                "mean_abs_average_yaw_rad_s": 0.021406815122648214,
+                "mean_yaw_rms_rad_s": 0.10289357411224163,
+                "mean_whole_pattern_match_percent": 39.0125,
+                "minimum_stance_recall_percent": 32.89036544850498
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.06393643596363624,
+                "mean_abs_average_yaw_rad_s": 0.021648282362433154,
+                "mean_yaw_rms_rad_s": 0.10086320452964634,
+                "mean_whole_pattern_match_percent": 38.40625,
+                "minimum_stance_recall_percent": 32.55813953488372
+              },
+              "vx_rmse_change_percent": 2.9401087305399365
+            },
+            "+0.300": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 12,
+                "mean_vx_rmse_m_s": 0.09961491898155575,
+                "mean_abs_average_yaw_rad_s": 0.02889142874081399,
+                "mean_yaw_rms_rad_s": 0.21688275619686617,
+                "mean_whole_pattern_match_percent": 46.82778597625566,
+                "minimum_stance_recall_percent": 31.57894736842105
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 12,
+                "mean_vx_rmse_m_s": 0.0998868290533521,
+                "mean_abs_average_yaw_rad_s": 0.028363647769266392,
+                "mean_yaw_rms_rad_s": 0.21694136158873426,
+                "mean_whole_pattern_match_percent": 46.85467340894317,
+                "minimum_stance_recall_percent": 31.57894736842105
+              },
+              "vx_rmse_change_percent": 0.2729611935403886
+            },
+            "-0.300": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.09414066592899732,
+                "mean_abs_average_yaw_rad_s": 0.04392342752242696,
+                "mean_yaw_rms_rad_s": 0.199690905973145,
+                "mean_whole_pattern_match_percent": 40.825,
+                "minimum_stance_recall_percent": 32.32830820770519
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.09386407302666908,
+                "mean_abs_average_yaw_rad_s": 0.044770930065532386,
+                "mean_yaw_rms_rad_s": 0.19658223748101897,
+                "mean_whole_pattern_match_percent": 40.875,
+                "minimum_stance_recall_percent": 30.318257956448914
+              },
+              "vx_rmse_change_percent": -0.2938081004619786
+            },
+            "switch": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.041708919286404966,
+                "mean_abs_average_yaw_rad_s": 0.016406113084263402,
+                "mean_yaw_rms_rad_s": 0.08728485300534805,
+                "mean_whole_pattern_match_percent": 50.15625,
+                "minimum_stance_recall_percent": 27.972027972027973
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.041823057797114045,
+                "mean_abs_average_yaw_rad_s": 0.01655732017896598,
+                "mean_yaw_rms_rad_s": 0.0870755021596728,
+                "mean_whole_pattern_match_percent": 50.18125,
+                "minimum_stance_recall_percent": 27.972027972027973
+              },
+              "vx_rmse_change_percent": 0.27365492240476463
+            }
+          }
+        }
+      }
+    },
+    "aggressive": {
+      "checkpoint": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl",
+      "checkpoint_sha256": "0cb33c3ebd5a01aaceac4572dea8d2a3ccd5d7c5355ffc42559c53b8e37aea26",
+      "onnx": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/actor.onnx",
+      "onnx_sha256": "652a4155d0327eb2a9d79ca2fa55b1cb8d3b889510253104a357888c9dd5b60d",
+      "training_steps": 30105600,
+      "profiles": {
+        "nominal": {
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/native-eval.json",
+          "original_sha256": "1937a417f7db3d05679645b66903ed792d731dfa6398cc6ffeed029b2d76b965",
+          "limited_evaluation": "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/aggressive-nominal.json",
+          "limited_sha256": "abbbc51c0d3b885276cbd34bcf2bc62bbe0c42885e3c8ef88b9f45f6c3ca4a7e",
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl",
+            "--seconds",
+            "20",
+            "--slew-rate",
+            "15",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/aggressive-nominal.json",
+            "--onnx",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/actor.onnx"
+          ],
+          "all_cases": {
+            "unlimited": {
+              "trials": 8,
+              "survived": 8,
+              "mean_vx_rmse_m_s": 0.02463538860733663,
+              "mean_abs_average_yaw_rad_s": 0.017329246762250092,
+              "mean_yaw_rms_rad_s": 0.0742249554389868,
+              "mean_whole_pattern_match_percent": 60.62499999999999,
+              "minimum_stance_recall_percent": 52.64900662251656
+            },
+            "limited": {
+              "trials": 8,
+              "survived": 8,
+              "mean_vx_rmse_m_s": 0.025352964085320194,
+              "mean_abs_average_yaw_rad_s": 0.017824779431474667,
+              "mean_yaw_rms_rad_s": 0.07338144726367012,
+              "mean_whole_pattern_match_percent": 60.85,
+              "minimum_stance_recall_percent": 51.65562913907284
+            },
+            "vx_rmse_change_percent": 2.912783270525976
+          },
+          "moving_cases": {
+            "unlimited": {
+              "trials": 6,
+              "survived": 6,
+              "mean_vx_rmse_m_s": 0.027631160414106456,
+              "mean_abs_average_yaw_rad_s": 0.021521300942355038,
+              "mean_yaw_rms_rad_s": 0.08841838685630556,
+              "mean_whole_pattern_match_percent": 50.68333333333334,
+              "minimum_stance_recall_percent": 52.64900662251656
+            },
+            "limited": {
+              "trials": 6,
+              "survived": 6,
+              "mean_vx_rmse_m_s": 0.02858792771808454,
+              "mean_abs_average_yaw_rad_s": 0.022182011167987806,
+              "mean_yaw_rms_rad_s": 0.08729370928921666,
+              "mean_whole_pattern_match_percent": 50.983333333333334,
+              "minimum_stance_recall_percent": 51.65562913907284
+            },
+            "vx_rmse_change_percent": 3.462638881751867
+          },
+          "shared_survivors_all_cases": {
+            "unlimited": {
+              "trials": 8,
+              "survived": 8,
+              "mean_vx_rmse_m_s": 0.02463538860733663,
+              "mean_abs_average_yaw_rad_s": 0.017329246762250092,
+              "mean_yaw_rms_rad_s": 0.0742249554389868,
+              "mean_whole_pattern_match_percent": 60.62499999999999,
+              "minimum_stance_recall_percent": 52.64900662251656
+            },
+            "limited": {
+              "trials": 8,
+              "survived": 8,
+              "mean_vx_rmse_m_s": 0.025352964085320194,
+              "mean_abs_average_yaw_rad_s": 0.017824779431474667,
+              "mean_yaw_rms_rad_s": 0.07338144726367012,
+              "mean_whole_pattern_match_percent": 60.85,
+              "minimum_stance_recall_percent": 51.65562913907284
+            },
+            "vx_rmse_change_percent": 2.912783270525976
+          },
+          "shared_survivors_moving_cases": {
+            "unlimited": {
+              "trials": 6,
+              "survived": 6,
+              "mean_vx_rmse_m_s": 0.027631160414106456,
+              "mean_abs_average_yaw_rad_s": 0.021521300942355038,
+              "mean_yaw_rms_rad_s": 0.08841838685630556,
+              "mean_whole_pattern_match_percent": 50.68333333333334,
+              "minimum_stance_recall_percent": 52.64900662251656
+            },
+            "limited": {
+              "trials": 6,
+              "survived": 6,
+              "mean_vx_rmse_m_s": 0.02858792771808454,
+              "mean_abs_average_yaw_rad_s": 0.022182011167987806,
+              "mean_yaw_rms_rad_s": 0.08729370928921666,
+              "mean_whole_pattern_match_percent": 50.983333333333334,
+              "minimum_stance_recall_percent": 51.65562913907284
+            },
+            "vx_rmse_change_percent": 3.462638881751867
+          },
+          "survival_regressions": [],
+          "recovered_failures": [],
+          "both_failed": [],
+          "limited_joint_updates": 51,
+          "total_joint_updates": 32000,
+          "limited_fraction": 0.00159375,
+          "peak_applied_slew_including_startup_rad_s": 15.0,
+          "per_command": {
+            "+0.000": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.006013609923872918,
+                "mean_abs_average_yaw_rad_s": 0.00020075124146889915,
+                "mean_yaw_rms_rad_s": 0.0026189096876779294,
+                "mean_whole_pattern_match_percent": 99.9,
+                "minimum_stance_recall_percent": 99.9
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.006013609923872918,
+                "mean_abs_average_yaw_rad_s": 0.00020075124146889915,
+                "mean_yaw_rms_rad_s": 0.0026189096876779294,
+                "mean_whole_pattern_match_percent": 99.9,
+                "minimum_stance_recall_percent": 99.9
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "+0.075": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.02307428338268356,
+                "mean_abs_average_yaw_rad_s": 0.00044337074003974417,
+                "mean_yaw_rms_rad_s": 0.04170989403394856,
+                "mean_whole_pattern_match_percent": 66.0,
+                "minimum_stance_recall_percent": 82.9032258064516
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.02307428338268356,
+                "mean_abs_average_yaw_rad_s": 0.00044337074003974417,
+                "mean_yaw_rms_rad_s": 0.04170989403394856,
+                "mean_whole_pattern_match_percent": 66.0,
+                "minimum_stance_recall_percent": 82.9032258064516
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.075": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.02395202251207099,
+                "mean_abs_average_yaw_rad_s": 0.00782968199243015,
+                "mean_yaw_rms_rad_s": 0.03987590373131723,
+                "mean_whole_pattern_match_percent": 34.699999999999996,
+                "minimum_stance_recall_percent": 74.03225806451613
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.023934693268333963,
+                "mean_abs_average_yaw_rad_s": 0.00785068509194549,
+                "mean_yaw_rms_rad_s": 0.03973323717406984,
+                "mean_whole_pattern_match_percent": 34.599999999999994,
+                "minimum_stance_recall_percent": 73.70967741935483
+              },
+              "vx_rmse_change_percent": -0.07234981400127127
+            },
+            "+0.150": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.02948745658356031,
+                "mean_abs_average_yaw_rad_s": 0.00695642280944374,
+                "mean_yaw_rms_rad_s": 0.08542871968062005,
+                "mean_whole_pattern_match_percent": 62.5,
+                "minimum_stance_recall_percent": 77.3710482529118
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.02948745658356031,
+                "mean_abs_average_yaw_rad_s": 0.00695642280944374,
+                "mean_yaw_rms_rad_s": 0.08542871968062005,
+                "mean_whole_pattern_match_percent": 62.5,
+                "minimum_stance_recall_percent": 77.3710482529118
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.150": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.03230368131676238,
+                "mean_abs_average_yaw_rad_s": 0.04519281844503832,
+                "mean_yaw_rms_rad_s": 0.10039741446670115,
+                "mean_whole_pattern_match_percent": 52.0,
+                "minimum_stance_recall_percent": 67.38768718801997
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.03269455643142342,
+                "mean_abs_average_yaw_rad_s": 0.045216433464419475,
+                "mean_yaw_rms_rad_s": 0.09884834929197564,
+                "mean_whole_pattern_match_percent": 51.5,
+                "minimum_stance_recall_percent": 67.55407653910149
+              },
+              "vx_rmse_change_percent": 1.2100017667590501
+            },
+            "+0.300": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.024425611947350965,
+                "mean_abs_average_yaw_rad_s": 0.0059997381491735825,
+                "mean_yaw_rms_rad_s": 0.14178995919405418,
+                "mean_whole_pattern_match_percent": 30.8,
+                "minimum_stance_recall_percent": 52.64900662251656
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.023839098953348285,
+                "mean_abs_average_yaw_rad_s": 0.006819671538934153,
+                "mean_yaw_rms_rad_s": 0.13902854013296095,
+                "mean_whole_pattern_match_percent": 33.0,
+                "minimum_stance_recall_percent": 51.65562913907284
+              },
+              "vx_rmse_change_percent": -2.401221288813149
+            },
+            "-0.300": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.03254390674221053,
+                "mean_abs_average_yaw_rad_s": 0.0627057735180047,
+                "mean_yaw_rms_rad_s": 0.12130843003119222,
+                "mean_whole_pattern_match_percent": 58.099999999999994,
+                "minimum_stance_recall_percent": 71.68874172185431
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.03849747768915769,
+                "mean_abs_average_yaw_rad_s": 0.06580548336314423,
+                "mean_yaw_rms_rad_s": 0.11901351542172495,
+                "mean_whole_pattern_match_percent": 58.3,
+                "minimum_stance_recall_percent": 71.8543046357616
+              },
+              "vx_rmse_change_percent": 18.293965116441257
+            },
+            "switch": {
+              "unlimited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.0252825364501814,
+                "mean_abs_average_yaw_rad_s": 0.009305417202401604,
+                "mean_yaw_rms_rad_s": 0.06067041268638306,
+                "mean_whole_pattern_match_percent": 81.0,
+                "minimum_stance_recall_percent": 91.95804195804196
+              },
+              "limited": {
+                "trials": 1,
+                "survived": 1,
+                "mean_vx_rmse_m_s": 0.0252825364501814,
+                "mean_abs_average_yaw_rad_s": 0.009305417202401604,
+                "mean_yaw_rms_rad_s": 0.06067041268638306,
+                "mean_whole_pattern_match_percent": 81.0,
+                "minimum_stance_recall_percent": 91.95804195804196
+              },
+              "vx_rmse_change_percent": 0.0
+            }
+          }
+        },
+        "mild": {
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/mild-eval.json",
+          "original_sha256": "63a0bad24492389e2552de3a18f2c42cc00bfa5c8ae46a4a52a23e734f7d9144",
+          "limited_evaluation": "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/aggressive-mild.json",
+          "limited_sha256": "452b2f94aaf80186898533813112f1e5820b76c0f0e084881076c7a2ef8d836f",
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl",
+            "--seconds",
+            "20",
+            "--slew-rate",
+            "15",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/aggressive-mild.json",
+            "--randomized",
+            "--domain-profile",
+            "mild",
+            "--seeds",
+            "16",
+            "--seed-start",
+            "20001"
+          ],
+          "all_cases": {
+            "unlimited": {
+              "trials": 128,
+              "survived": 128,
+              "mean_vx_rmse_m_s": 0.03070070000774591,
+              "mean_abs_average_yaw_rad_s": 0.014987524111293912,
+              "mean_yaw_rms_rad_s": 0.08192425044121687,
+              "mean_whole_pattern_match_percent": 59.15234375,
+              "minimum_stance_recall_percent": 18.37748344370861
+            },
+            "limited": {
+              "trials": 128,
+              "survived": 128,
+              "mean_vx_rmse_m_s": 0.030879677539775136,
+              "mean_abs_average_yaw_rad_s": 0.015477909095903575,
+              "mean_yaw_rms_rad_s": 0.08228837360569662,
+              "mean_whole_pattern_match_percent": 59.17578125,
+              "minimum_stance_recall_percent": 20.033112582781456
+            },
+            "vx_rmse_change_percent": 0.5829754109322183
+          },
+          "moving_cases": {
+            "unlimited": {
+              "trials": 96,
+              "survived": 96,
+              "mean_vx_rmse_m_s": 0.03555295181749402,
+              "mean_abs_average_yaw_rad_s": 0.019210672836341754,
+              "mean_yaw_rms_rad_s": 0.09697620053468585,
+              "mean_whole_pattern_match_percent": 48.98020833333334,
+              "minimum_stance_recall_percent": 18.37748344370861
+            },
+            "limited": {
+              "trials": 96,
+              "survived": 96,
+              "mean_vx_rmse_m_s": 0.03580223381077736,
+              "mean_abs_average_yaw_rad_s": 0.01988029000903979,
+              "mean_yaw_rms_rad_s": 0.09741604220350203,
+              "mean_whole_pattern_match_percent": 49.00416666666666,
+              "minimum_stance_recall_percent": 20.033112582781456
+            },
+            "vx_rmse_change_percent": 0.7011569519262073
+          },
+          "shared_survivors_all_cases": {
+            "unlimited": {
+              "trials": 128,
+              "survived": 128,
+              "mean_vx_rmse_m_s": 0.03070070000774591,
+              "mean_abs_average_yaw_rad_s": 0.014987524111293912,
+              "mean_yaw_rms_rad_s": 0.08192425044121687,
+              "mean_whole_pattern_match_percent": 59.15234375,
+              "minimum_stance_recall_percent": 18.37748344370861
+            },
+            "limited": {
+              "trials": 128,
+              "survived": 128,
+              "mean_vx_rmse_m_s": 0.030879677539775136,
+              "mean_abs_average_yaw_rad_s": 0.015477909095903575,
+              "mean_yaw_rms_rad_s": 0.08228837360569662,
+              "mean_whole_pattern_match_percent": 59.17578125,
+              "minimum_stance_recall_percent": 20.033112582781456
+            },
+            "vx_rmse_change_percent": 0.5829754109322183
+          },
+          "shared_survivors_moving_cases": {
+            "unlimited": {
+              "trials": 96,
+              "survived": 96,
+              "mean_vx_rmse_m_s": 0.03555295181749402,
+              "mean_abs_average_yaw_rad_s": 0.019210672836341754,
+              "mean_yaw_rms_rad_s": 0.09697620053468585,
+              "mean_whole_pattern_match_percent": 48.98020833333334,
+              "minimum_stance_recall_percent": 18.37748344370861
+            },
+            "limited": {
+              "trials": 96,
+              "survived": 96,
+              "mean_vx_rmse_m_s": 0.03580223381077736,
+              "mean_abs_average_yaw_rad_s": 0.01988029000903979,
+              "mean_yaw_rms_rad_s": 0.09741604220350203,
+              "mean_whole_pattern_match_percent": 49.00416666666666,
+              "minimum_stance_recall_percent": 20.033112582781456
+            },
+            "vx_rmse_change_percent": 0.7011569519262073
+          },
+          "survival_regressions": [],
+          "recovered_failures": [],
+          "both_failed": [],
+          "limited_joint_updates": 646,
+          "total_joint_updates": 512000,
+          "limited_fraction": 0.00126171875,
+          "peak_applied_slew_including_startup_rad_s": 15.0,
+          "per_command": {
+            "+0.000": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.0052944422466714635,
+                "mean_abs_average_yaw_rad_s": 0.0005025863275621413,
+                "mean_yaw_rms_rad_s": 0.01015187981884792,
+                "mean_whole_pattern_match_percent": 99.40625,
+                "minimum_stance_recall_percent": 98.9
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.005293839083315537,
+                "mean_abs_average_yaw_rad_s": 0.0005183842241554679,
+                "mean_yaw_rms_rad_s": 0.010105843891934073,
+                "mean_whole_pattern_match_percent": 99.41250000000001,
+                "minimum_stance_recall_percent": 99.0
+              },
+              "vx_rmse_change_percent": -0.011392387107556079
+            },
+            "+0.075": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.026373465384428956,
+                "mean_abs_average_yaw_rad_s": 0.0053426077749433075,
+                "mean_yaw_rms_rad_s": 0.04934729280453494,
+                "mean_whole_pattern_match_percent": 52.425,
+                "minimum_stance_recall_percent": 76.12903225806451
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.026387677975823153,
+                "mean_abs_average_yaw_rad_s": 0.005315640233258866,
+                "mean_yaw_rms_rad_s": 0.049312139313022585,
+                "mean_whole_pattern_match_percent": 52.412499999999994,
+                "minimum_stance_recall_percent": 76.12903225806451
+              },
+              "vx_rmse_change_percent": 0.05388973798865493
+            },
+            "-0.075": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.027323131357540012,
+                "mean_abs_average_yaw_rad_s": 0.013089378329191664,
+                "mean_yaw_rms_rad_s": 0.05153290993553006,
+                "mean_whole_pattern_match_percent": 39.574999999999996,
+                "minimum_stance_recall_percent": 70.16129032258065
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.027349159413828372,
+                "mean_abs_average_yaw_rad_s": 0.013187567169199743,
+                "mean_yaw_rms_rad_s": 0.05186099802408089,
+                "mean_whole_pattern_match_percent": 39.84375,
+                "minimum_stance_recall_percent": 69.51612903225806
+              },
+              "vx_rmse_change_percent": 0.09526015136320787
+            },
+            "+0.150": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.0363369339453274,
+                "mean_abs_average_yaw_rad_s": 0.010999100825067628,
+                "mean_yaw_rms_rad_s": 0.0847425019565114,
+                "mean_whole_pattern_match_percent": 58.8875,
+                "minimum_stance_recall_percent": 71.92691029900332
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.0363369339453274,
+                "mean_abs_average_yaw_rad_s": 0.010999100825067628,
+                "mean_yaw_rms_rad_s": 0.0847425019565114,
+                "mean_whole_pattern_match_percent": 58.8875,
+                "minimum_stance_recall_percent": 71.92691029900332
+              },
+              "vx_rmse_change_percent": 0.0
+            },
+            "-0.150": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.036508507512516754,
+                "mean_abs_average_yaw_rad_s": 0.03602755500734561,
+                "mean_yaw_rms_rad_s": 0.0977594477695881,
+                "mean_whole_pattern_match_percent": 52.44375,
+                "minimum_stance_recall_percent": 63.394342762063225
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.0369055489431003,
+                "mean_abs_average_yaw_rad_s": 0.03536512176976361,
+                "mean_yaw_rms_rad_s": 0.09874889423072444,
+                "mean_whole_pattern_match_percent": 52.106249999999996,
+                "minimum_stance_recall_percent": 64.05990016638935
+              },
+              "vx_rmse_change_percent": 1.087531256782892
+            },
+            "+0.300": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.039044182589463204,
+                "mean_abs_average_yaw_rad_s": 0.006663826357939368,
+                "mean_yaw_rms_rad_s": 0.14311040109684706,
+                "mean_whole_pattern_match_percent": 36.925000000000004,
+                "minimum_stance_recall_percent": 18.37748344370861
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.039080795545103464,
+                "mean_abs_average_yaw_rad_s": 0.00688159667266191,
+                "mean_yaw_rms_rad_s": 0.143809768171953,
+                "mean_whole_pattern_match_percent": 37.10625,
+                "minimum_stance_recall_percent": 20.033112582781456
+              },
+              "vx_rmse_change_percent": 0.09377313907485973
+            },
+            "-0.300": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.0477314901156878,
+                "mean_abs_average_yaw_rad_s": 0.043141568723562944,
+                "mean_yaw_rms_rad_s": 0.15536464964510355,
+                "mean_whole_pattern_match_percent": 53.625,
+                "minimum_stance_recall_percent": 56.28140703517588
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.04875328704148148,
+                "mean_abs_average_yaw_rad_s": 0.04753271338428698,
+                "mean_yaw_rms_rad_s": 0.15602195152471982,
+                "mean_whole_pattern_match_percent": 53.668749999999996,
+                "minimum_stance_recall_percent": 56.61641541038526
+              },
+              "vx_rmse_change_percent": 2.140718681350884
+            },
+            "switch": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.026993446910331672,
+                "mean_abs_average_yaw_rad_s": 0.0041335695447386345,
+                "mean_yaw_rms_rad_s": 0.0633849205027719,
+                "mean_whole_pattern_match_percent": 79.93124999999999,
+                "minimum_stance_recall_percent": 90.9090909090909
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.026930178370221377,
+                "mean_abs_average_yaw_rad_s": 0.004023148488834392,
+                "mean_yaw_rms_rad_s": 0.06370489173262668,
+                "mean_whole_pattern_match_percent": 79.96875,
+                "minimum_stance_recall_percent": 90.9090909090909
+              },
+              "vx_rmse_change_percent": -0.23438481317508142
+            }
+          }
+        },
+        "aggressive": {
+          "original_evaluation": "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/aggressive-eval.json",
+          "original_sha256": "9ce9eab98c89d36540ef6f54ba0a504c10eb96b3e4ef70792a1e7fa6b8031e65",
+          "limited_evaluation": "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/aggressive-aggressive.json",
+          "limited_sha256": "1d0baabbd0be9bd2440d6a07968135a04b84e3725b6b21d0ebbce74c2d3b8819",
+          "reproduce_argv": [
+            ".venv/bin/python",
+            "experiments/mujoco-rl/evaluate.py",
+            "experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl",
+            "--seconds",
+            "20",
+            "--slew-rate",
+            "15",
+            "--output",
+            "experiments/mujoco-rl/analyses/slew-limit-20261208/raw/aggressive-aggressive.json",
+            "--randomized",
+            "--domain-profile",
+            "aggressive",
+            "--seeds",
+            "16",
+            "--seed-start",
+            "20001"
+          ],
+          "all_cases": {
+            "unlimited": {
+              "trials": 128,
+              "survived": 127,
+              "mean_vx_rmse_m_s": 0.04692898962028733,
+              "mean_abs_average_yaw_rad_s": 0.019508209492361185,
+              "mean_yaw_rms_rad_s": 0.10310972016582678,
+              "mean_whole_pattern_match_percent": 51.38269834474885,
+              "minimum_stance_recall_percent": 7.3
+            },
+            "limited": {
+              "trials": 128,
+              "survived": 128,
+              "mean_vx_rmse_m_s": 0.0470941579265309,
+              "mean_abs_average_yaw_rad_s": 0.019206326597594574,
+              "mean_yaw_rms_rad_s": 0.1025679816161531,
+              "mean_whole_pattern_match_percent": 51.46953125,
+              "minimum_stance_recall_percent": 7.3
+            },
+            "vx_rmse_change_percent": 0.35195368061400334
+          },
+          "moving_cases": {
+            "unlimited": {
+              "trials": 96,
+              "survived": 95,
+              "mean_vx_rmse_m_s": 0.05562452420170666,
+              "mean_abs_average_yaw_rad_s": 0.02489113089897387,
+              "mean_yaw_rms_rad_s": 0.12196725899458459,
+              "mean_whole_pattern_match_percent": 42.83526445966515,
+              "minimum_stance_recall_percent": 30.629139072847682
+            },
+            "limited": {
+              "trials": 96,
+              "survived": 96,
+              "mean_vx_rmse_m_s": 0.05581523423588953,
+              "mean_abs_average_yaw_rad_s": 0.024438263580947802,
+              "mean_yaw_rms_rad_s": 0.12127036882153674,
+              "mean_whole_pattern_match_percent": 42.940625,
+              "minimum_stance_recall_percent": 29.47019867549669
+            },
+            "vx_rmse_change_percent": 0.3428524323036308
+          },
+          "shared_survivors_all_cases": {
+            "unlimited": {
+              "trials": 127,
+              "survived": 127,
+              "mean_vx_rmse_m_s": 0.04509379859646035,
+              "mean_abs_average_yaw_rad_s": 0.019526430088285307,
+              "mean_yaw_rms_rad_s": 0.10035120538778985,
+              "mean_whole_pattern_match_percent": 51.68661417322834,
+              "minimum_stance_recall_percent": 7.3
+            },
+            "limited": {
+              "trials": 127,
+              "survived": 127,
+              "mean_vx_rmse_m_s": 0.045969129747944384,
+              "mean_abs_average_yaw_rad_s": 0.019286282379564333,
+              "mean_yaw_rms_rad_s": 0.0993785127814556,
+              "mean_whole_pattern_match_percent": 51.73149606299212,
+              "minimum_stance_recall_percent": 7.3
+            },
+            "vx_rmse_change_percent": 1.9411342107531926
+          },
+          "shared_survivors_moving_cases": {
+            "unlimited": {
+              "trials": 95,
+              "survived": 95,
+              "mean_vx_rmse_m_s": 0.05326269551281605,
+              "mean_abs_average_yaw_rad_s": 0.024972151289384143,
+              "mean_yaw_rms_rad_s": 0.11847806070003793,
+              "mean_whole_pattern_match_percent": 43.15157894736842,
+              "minimum_stance_recall_percent": 30.629139072847682
+            },
+            "limited": {
+              "trials": 95,
+              "survived": 95,
+              "mean_vx_rmse_m_s": 0.05440305000040398,
+              "mean_abs_average_yaw_rad_s": 0.024600224857721613,
+              "mean_yaw_rms_rad_s": 0.11720341982362938,
+              "mean_whole_pattern_match_percent": 43.201052631578946,
+              "minimum_stance_recall_percent": 29.47019867549669
+            },
+            "vx_rmse_change_percent": 2.1410003316740367
+          },
+          "survival_regressions": [],
+          "recovered_failures": [
+            {
+              "case": "20009/+0.300",
+              "unlimited_fall_seconds": 13.140000000001058
+            }
+          ],
+          "both_failed": [],
+          "limited_joint_updates": 561,
+          "total_joint_updates": 512000,
+          "limited_fraction": 0.001095703125,
+          "peak_applied_slew_including_startup_rad_s": 15.0,
+          "per_command": {
+            "+0.000": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.007887814598887535,
+                "mean_abs_average_yaw_rad_s": 0.0008782635921369211,
+                "mean_yaw_rms_rad_s": 0.014968010831501306,
+                "mean_whole_pattern_match_percent": 85.79375,
+                "minimum_stance_recall_percent": 7.3
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.007898584972689518,
+                "mean_abs_average_yaw_rad_s": 0.0009494957183948991,
+                "mean_yaw_rms_rad_s": 0.015032094505495527,
+                "mean_whole_pattern_match_percent": 85.775,
+                "minimum_stance_recall_percent": 7.3
+              },
+              "vx_rmse_change_percent": 0.13654445939312865
+            },
+            "+0.075": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.03262958015732606,
+                "mean_abs_average_yaw_rad_s": 0.014876443549023496,
+                "mean_yaw_rms_rad_s": 0.06419994651488656,
+                "mean_whole_pattern_match_percent": 45.56875,
+                "minimum_stance_recall_percent": 68.84176182707994
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.03260162801040395,
+                "mean_abs_average_yaw_rad_s": 0.014864569453615039,
+                "mean_yaw_rms_rad_s": 0.06422711994021155,
+                "mean_whole_pattern_match_percent": 45.49375,
+                "minimum_stance_recall_percent": 68.67862969004894
+              },
+              "vx_rmse_change_percent": -0.08566505234617328
+            },
+            "-0.075": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.03839744887340779,
+                "mean_abs_average_yaw_rad_s": 0.018065336355049647,
+                "mean_yaw_rms_rad_s": 0.07526769554201786,
+                "mean_whole_pattern_match_percent": 36.75625,
+                "minimum_stance_recall_percent": 64.83870967741936
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.03809862344427404,
+                "mean_abs_average_yaw_rad_s": 0.017865207602792674,
+                "mean_yaw_rms_rad_s": 0.07544885414511932,
+                "mean_whole_pattern_match_percent": 36.68125,
+                "minimum_stance_recall_percent": 65.48387096774194
+              },
+              "vx_rmse_change_percent": -0.7782429247290557
+            },
+            "+0.150": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.04474416878092038,
+                "mean_abs_average_yaw_rad_s": 0.01385973980802441,
+                "mean_yaw_rms_rad_s": 0.09040286870650942,
+                "mean_whole_pattern_match_percent": 50.431250000000006,
+                "minimum_stance_recall_percent": 57.40432612312812
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.044707081679606006,
+                "mean_abs_average_yaw_rad_s": 0.013800811974454446,
+                "mean_yaw_rms_rad_s": 0.09036533148972661,
+                "mean_whole_pattern_match_percent": 50.506249999999994,
+                "minimum_stance_recall_percent": 58.73544093178037
+              },
+              "vx_rmse_change_percent": -0.08288700477588895
+            },
+            "-0.150": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.04922688312302773,
+                "mean_abs_average_yaw_rad_s": 0.030908846917595344,
+                "mean_yaw_rms_rad_s": 0.11758650090392708,
+                "mean_whole_pattern_match_percent": 46.150000000000006,
+                "minimum_stance_recall_percent": 57.90349417637272
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.04959272867763018,
+                "mean_abs_average_yaw_rad_s": 0.03118810497672421,
+                "mean_yaw_rms_rad_s": 0.11841977389070224,
+                "mean_whole_pattern_match_percent": 45.725,
+                "minimum_stance_recall_percent": 58.23627287853578
+              },
+              "vx_rmse_change_percent": 0.7431824470546466
+            },
+            "+0.300": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 15,
+                "mean_vx_rmse_m_s": 0.09872053253127784,
+                "mean_abs_average_yaw_rad_s": 0.011166678051235208,
+                "mean_yaw_rms_rad_s": 0.18212487709113087,
+                "mean_whole_pattern_match_percent": 34.14283675799087,
+                "minimum_stance_recall_percent": 30.629139072847682
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.0937902804928935,
+                "mean_abs_average_yaw_rad_s": 0.010661066309554608,
+                "mean_yaw_rms_rad_s": 0.18360996490380707,
+                "mean_whole_pattern_match_percent": 34.5625,
+                "minimum_stance_recall_percent": 29.47019867549669
+              },
+              "vx_rmse_change_percent": -4.994150570269951
+            },
+            "-0.300": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.07002853174428014,
+                "mean_abs_average_yaw_rad_s": 0.06046974071291511,
+                "mean_yaw_rms_rad_s": 0.20222166520903576,
+                "mean_whole_pattern_match_percent": 43.9625,
+                "minimum_stance_recall_percent": 47.73869346733669
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.07610106311052951,
+                "mean_abs_average_yaw_rad_s": 0.058249821168545816,
+                "mean_yaw_rms_rad_s": 0.19555116855965368,
+                "mean_whole_pattern_match_percent": 44.675,
+                "minimum_stance_recall_percent": 46.56616415410385
+              },
+              "vx_rmse_change_percent": 8.671510332994181
+            },
+            "switch": {
+              "unlimited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.03379695715317121,
+                "mean_abs_average_yaw_rad_s": 0.005840626952909342,
+                "mean_yaw_rms_rad_s": 0.0781061965276054,
+                "mean_whole_pattern_match_percent": 68.25625,
+                "minimum_stance_recall_percent": 45.57109557109557
+              },
+              "limited": {
+                "trials": 16,
+                "survived": 16,
+                "mean_vx_rmse_m_s": 0.033963273024220475,
+                "mean_abs_average_yaw_rad_s": 0.006071535576674899,
+                "mean_yaw_rms_rad_s": 0.07788954549450883,
+                "mean_whole_pattern_match_percent": 68.33749999999999,
+                "minimum_stance_recall_percent": 45.57109557109557
+              },
+              "vx_rmse_change_percent": 0.49210309169405164
+            }
+          }
+        }
+      }
+    }
+  },
+  "validation": {
+    "limited_trials": 792,
+    "matched_commands_and_randomization_parameters": true,
+    "all_recorded_applied_slew_within_limit_including_startup": true,
+    "nominal_onnx_parity_trials": 24,
+    "maximum_raw_onnx_target_error_rad": 3.948807716369629e-07,
+    "checkpoints_onnx_original_evaluations_unchanged_sha256": true,
+    "disabled_limiter_regression": "All fields exactly reproduced for the original 20-second nominal baseline -0.3 m/s trial, including ONNX parity.",
+    "independent_command_check": "Captured one-second baseline -0.3 rollout: per-joint scalar clipping, previous-applied-target state, startup, limiter counts, and measured peak passed.",
+    "viewer_checks": "Actual GLFW viewer completed a one-second smoke run. Event-loop checks verified limiter bound and identical command traces following R and L in nominal and aggressive domains.",
+    "cli_checks": "Both CLIs reject negative, zero, NaN and infinite limits.",
+    "unclipped_trials_exactly_reproducing_all_original_fields": 495,
+    "model_xml_bytes_equal_prechange_git_head": true
+  }
+}

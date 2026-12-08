@@ -18,7 +18,7 @@ import mujoco
 import numpy as np
 
 from gait import actor_observation, advance_phase, pendulum_parameters
-from model import action_targets, load_model, motor_frame, observation_frame, settled_data
+from model import action_targets, limit_target_slew, load_model, motor_frame, observation_frame, settled_data
 from policy import inference_policy, load_checkpoint
 
 KEY_COMMANDS = {ord("W"): (0, 0.05), ord("S"): (0, -0.05),
@@ -45,6 +45,8 @@ def main():
     parser.add_argument("--duration", type=float, help="simulated seconds (headless default: 10)")
     parser.add_argument("--command", type=float, nargs=3, default=(0, 0, 0), metavar=("VX", "VY", "YAW"))
     parser.add_argument("--speed", type=float, default=1.)
+    parser.add_argument("--slew-rate", type=float, metavar="RAD_S",
+                        help="maximum hip-target change per second (default: unlimited)")
     parser.add_argument("--randomized", action="store_true", help="apply the complete training randomization profile")
     parser.add_argument("--domain-profile", choices=("mild", "aggressive"),
                         help="override the checkpoint profile for randomized playback")
@@ -54,6 +56,8 @@ def main():
         parser.error("--domain-profile requires --randomized")
     if not np.isfinite(args.speed) or args.speed <= 0:
         parser.error("--speed must be finite and positive")
+    if args.slew_rate is not None and (not np.isfinite(args.slew_rate) or args.slew_rate <= 0):
+        parser.error("--slew-rate must be finite and positive")
     if args.duration is not None and (not np.isfinite(args.duration) or args.duration <= 0):
         parser.error("--duration must be finite and positive")
     if args.headless and args.duration is None:
@@ -82,7 +86,9 @@ def main():
     policy = inference_policy(payload, config)
     key = jax.random.PRNGKey(0)
     command = np.array(args.command, dtype=np.float32)
-    last_target = np.zeros(4, dtype=np.float32)
+    last_target = np.zeros(4)
+    slew_label = ("Slew: unlimited" if args.slew_rate is None else
+                  f"Slew: {args.slew_rate:g} rad/s ({args.slew_rate * config.control_dt:g} rad/step)")
 
     def frame():
         if randomization:
@@ -101,6 +107,7 @@ def main():
     fallen = False
     ticks = 0
     print(f"Policy: {payload['steps']:,} training steps | command limits {config.command_limits}", flush=True)
+    print(slew_label, flush=True)
     print("W/S forward/back | A/D left/right | Q/E yaw | Space stop | P pause | R reset | L reload policy | Esc exit", flush=True)
     if args.headless:
         context = nullcontext(None)
@@ -154,7 +161,8 @@ def main():
                 # New keyboard commands enter the most recent frame immediately.
                 history[0, config.command_slice] = command[:1] if config.no_imu else command
                 action, _ = policy({"actor": actor_observation(history, phase, config)}, key)
-                last_target = np.asarray(action_targets(np.asarray(action), model, config), dtype=np.float32)
+                target = np.asarray(action_targets(np.asarray(action), model, config), dtype=np.float32)
+                last_target = limit_target_slew(target, last_target, args.slew_rate, config.control_dt)
                 if randomization:
                     randomization.advance(last_target)
                 else:
@@ -186,6 +194,7 @@ def main():
                     f"PPO | {payload['steps']:,} training steps | t={data.time:.1f}s\n"
                     f"Command vx/vy/yaw: {command[0]:+.2f} / {command[1]:+.2f} / {command[2]:+.2f}\n"
                     f"Measured: {measured[0]:+.2f} / {measured[1]:+.2f} / {measured[2]:+.2f}\n"
+                    f"{slew_label}\n"
                     "W/S: forward/back  A/D: lateral  Q/E: yaw\n"
                     "Space: stop  P: pause  R: reset  L: reload policy  Esc: close\n"
                     "Mouse: left drag to orbit, scroll to zoom",
@@ -198,6 +207,7 @@ def main():
             if args.headless and fallen:
                 break
     summary = {"training_steps": payload["steps"], "seconds": float(data.time), "fell": bool(fallen),
+               "slew_rate_limit_rad_s": args.slew_rate,
                "command": command.tolist(), "displacement_world": (data.site_xpos[imu] - initial_position).tolist(),
                "mean_velocity": (velocity_sum / samples).tolist() if samples else [],
                "velocity_rmse": np.sqrt(squared_error / samples).tolist() if samples else []}

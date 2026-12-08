@@ -741,6 +741,34 @@ velocity. Falling pauses the window until reset. Headless playback instead ends
 at a fall and reports elapsed simulation time, world displacement, mean measured
 velocity, and velocity RMSE. `--speed` changes playback speed only.
 
+`--slew-rate 15` limits each hip's commanded target change to **15 rad/s**, or
+**0.3 rad per 20 ms control step**. The viewer displays the active limit. Omit
+the option for unlimited targets. The limiter starts from zero on startup,
+R (reset), and L (reload), and acts after action scaling/joint-limit clipping
+and before randomized actuator delay. This limits target changes, not measured
+joint velocity; playback `--speed` does not change the limit. The same option
+is supported by `evaluate.py`, whose slew statistics measure the applied targets
+and whose ONNX parity check compares the raw actor outputs before limiting.
+
+```bash
+# Original duty-0.60, seed-0 baseline:
+.venv/bin/python experiments/mujoco-rl/play.py \
+  experiments/mujoco-rl/runs/gaits-20261206/trot-4/latest.pkl --slew-rate 15
+# Mild-domain-randomized policy:
+.venv/bin/python experiments/mujoco-rl/play.py \
+  experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-mild/latest.pkl --slew-rate 15
+# Aggressive-domain-randomized policy:
+.venv/bin/python experiments/mujoco-rl/play.py \
+  experiments/mujoco-rl/runs/trot-repeat-20261207/trot-4-dr-aggressive/latest.pkl --slew-rate 15
+```
+
+These commands use nominal physics. Add
+`--randomized --domain-profile mild --domain-seed 20001` or
+`--randomized --domain-profile aggressive --domain-seed 20001` to try a held-out
+randomized domain with any policy. See the
+[15 rad/s evaluation comparison](analyses/slew-limit-20261208/REPORT.md) for
+nominal and paired randomized results against the original unlimited evaluations.
+
 Playback uses a dedicated GLFW window with MuJoCo's native renderer so the
 control keys do not also trigger MuJoCo Simulate shortcuts. Left-drag to orbit
 the following camera and scroll to zoom. Standard Simulate option panels and

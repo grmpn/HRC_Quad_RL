@@ -13,12 +13,14 @@ import mujoco
 import numpy as np
 
 from gait import actor_observation, advance_phase, desired_contacts, pendulum_parameters, schedule
-from model import action_targets, load_model, motor_frame, settled_data
+from model import action_targets, limit_target_slew, load_model, motor_frame, settled_data
 from policy import inference_policy, load_checkpoint
 
 
-def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_seed=None):
+def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_seed=None, slew_rate=None):
     """Test a fixed command or equal-duration command segments from settled standing."""
+    if slew_rate is not None and (not np.isfinite(slew_rate) or slew_rate <= 0):
+        raise ValueError("slew_rate must be finite and positive")
     data = settled_data(model)
     natural_hz = pendulum_parameters(model, data)["natural_hz"]
     randomization = None
@@ -34,6 +36,9 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_s
         onnx_policy.reset()
     velocities, errors, forces, positions, frequencies, command_trace, torques = [], [], [], [], [], [], []
     target_trace, hip_speeds = [], []
+    last_target = np.zeros(4)
+    limited_samples = np.zeros(4, dtype=int)
+    max_correction = np.zeros(4)
     max_difference = 0.
     fallen = False
     phase = 0.
@@ -50,11 +55,17 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_s
             history[0] = frame
         action = np.asarray(policy({"actor": actor_observation(history, phase, config)}, jax.random.PRNGKey(0))[0])
         targets = action_targets(action, model, config)
-        target_trace.append(targets.copy())
         if onnx_policy:
+            # Compare raw actor outputs before the external command limiter.
             other = onnx_policy(frame[:4], frame[4:8], frame[8:12], forward)
             np.testing.assert_allclose(other, targets, atol=2e-5, rtol=2e-5)
             max_difference = max(max_difference, float(np.max(np.abs(other - targets))))
+        applied = limit_target_slew(targets, last_target, slew_rate, config.control_dt)
+        correction = np.abs(applied - targets)
+        limited_samples += correction > 1e-12
+        max_correction = np.maximum(max_correction, correction)
+        targets = last_target = applied
+        target_trace.append(targets.copy())
         if randomization:
             randomization.advance(targets)
         else:
@@ -127,6 +138,15 @@ def rollout(model, config, policy, commands, seconds, onnx_policy=None, random_s
         },
     }
     result["peak_hip_velocity_rad_s"] = np.max(hip_speeds, axis=0).tolist()
+    result["slew_limiter"] = {
+        "rate_limit_rad_s": slew_rate,
+        "max_step_rad": None if slew_rate is None else slew_rate * config.control_dt,
+        "initial_target_rad": [0.] * 4,
+        "samples_per_hip_including_startup": len(targets),
+        "limited_samples_per_hip": limited_samples.tolist(),
+        "limited_fraction": float(limited_samples.sum() / targets.size),
+        "max_correction_rad_per_hip": max_correction.tolist(),
+    }
     desired = np.asarray(desired)
     loaded = forces > 1.
     matches = loaded == desired
@@ -162,6 +182,8 @@ def main():
     parser.add_argument("checkpoint", type=Path)
     parser.add_argument("--onnx", type=Path)
     parser.add_argument("--seconds", type=float, default=20.)
+    parser.add_argument("--slew-rate", type=float, metavar="RAD_S",
+                        help="maximum hip-target change per second (default: unlimited)")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--randomized", action="store_true", help="apply the full randomization profile in native MuJoCo")
     parser.add_argument("--domain-profile", choices=("mild", "aggressive"),
@@ -177,6 +199,8 @@ def main():
         parser.error("--seconds must be finite and >= 1")
     if args.seeds < 1:
         parser.error("--seeds must be positive")
+    if args.slew_rate is not None and (not np.isfinite(args.slew_rate) or args.slew_rate <= 0):
+        parser.error("--slew-rate must be finite and positive")
     payload, config = load_checkpoint(args.checkpoint)
     if args.domain_profile:
         config = replace(config, domain_profile=args.domain_profile)
@@ -195,10 +219,11 @@ def main():
     for seed in (range(args.seed_start, args.seed_start + args.seeds) if args.randomized else [None]):
         for name, commands in cases.items():
             label = f"{seed}/{name}" if seed is not None else name
-            results[label] = rollout(model, config, policy, commands, args.seconds, runtime, seed)
+            results[label] = rollout(model, config, policy, commands, args.seconds, runtime, seed, args.slew_rate)
             print(json.dumps({"case": label, **results[label]}), flush=True)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps({"training_steps": payload["steps"],
+        "slew_rate_limit_rad_s": args.slew_rate,
         "evaluation_profile": config.domain_profile if args.randomized else "nominal",
         "results": results}, indent=2) + "\n")
 

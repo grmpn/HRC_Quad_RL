@@ -1,0 +1,3 @@
+# Full evaluator outputs/logs stay local; comparison and compact trial data are tracked.
+raw/
+*.log

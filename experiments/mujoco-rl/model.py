@@ -205,6 +205,15 @@ def action_targets(action, model, config, xp=np):
                    xp.asarray(model.actuator_ctrlrange[:, 1]))
 
 
+def limit_target_slew(targets, previous, rate, control_dt):
+    """Limit native hip-command changes in rad/s; None leaves targets unchanged."""
+    if rate is None:
+        return targets
+    max_step = rate * control_dt
+    previous = np.asarray(previous, dtype=np.float64)
+    return np.clip(targets, previous - max_step, previous + max_step)
+
+
 def leg_actions(action, config, xp=np):
     """Expand two physical swing commands with the mirrored hip-axis signs."""
     action = xp.clip(action, -1, 1)
